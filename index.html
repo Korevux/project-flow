@@ -13,6 +13,7 @@
   <title>Project Flow</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317151a'/%3E%3Cpath d='M7 23c8 0 6-14 18-14' stroke='%23f2762e' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='7' cy='23' r='3' fill='%23f4ead9'/%3E%3Ccircle cx='25' cy='9' r='3' fill='%23f4ead9'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
+  <script src="js/theme.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Saltar al contenido</a>
@@ -21,12 +22,19 @@
       <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M7 23c8 0 6-14 18-14" fill="none" stroke="var(--orange)" stroke-width="3.5" stroke-linecap="round"/><circle cx="7" cy="23" r="3.5" fill="currentColor"/><circle cx="25" cy="9" r="3.5" fill="currentColor"/></svg>
       Project Flow
     </a>
-    <nav aria-label="Principal">
-      <a href="#/" data-nav="">Proyectos</a>
-      <a href="#/procedimientos" data-nav="procedimientos">Procedimientos</a>
-      <a href="#/ia" data-nav="ia">Instrucciones IA</a>
-      <a href="#/datos" data-nav="datos">Datos</a>
-    </nav>
+    <div class="tools">
+      <nav aria-label="Principal">
+        <a href="#/" data-nav="">Proyectos</a>
+        <a href="#/procedimientos" data-nav="procedimientos">Procedimientos</a>
+        <a href="#/ia" data-nav="ia">Instrucciones IA</a>
+        <a href="#/datos" data-nav="datos">Datos</a>
+      </nav>
+      <select id="theme" aria-label="Apariencia">
+        <option value="auto">Automático</option>
+        <option value="crema">Crema</option>
+        <option value="carbon">Carbón</option>
+      </select>
+    </div>
   </header>
   <div id="warning" class="warning" role="alert" hidden></div>
   <main id="main" tabindex="-1"></main>

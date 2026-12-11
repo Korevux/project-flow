@@ -63,7 +63,7 @@
   const str = (v, max = 20000) => {
     if (typeof v !== 'string') return '';
     let s = v.slice(0, max).replace(/[\u202a-\u202e\u2066-\u2069\u0000]/g, '');
-    s = s.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '');
+    s = s.replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g, (c) => (c.length === 2 ? c : ''));
     return s;
   };
   const list = (v) => (Array.isArray(v) ? v : []);

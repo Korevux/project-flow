@@ -169,6 +169,10 @@
     render();
   });
 
+  const themeSelect = document.getElementById('theme');
+  themeSelect.value = PF.theme.get();
+  themeSelect.addEventListener('change', (e) => PF.theme.set(e.target.value));
+
   store.load();
   warn(store.problem);
   render();

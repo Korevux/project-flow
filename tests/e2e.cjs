@@ -256,6 +256,26 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   await other.close();
   ok('dos pestañas: no se pierde el trabajo de ninguna');
 
+  // apariencia elegible
+  await page.goto(url + '#/');
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.selectOption('#theme', 'crema');
+  assert.equal(await bg(), 'rgb(246, 239, 227)');
+  await page.reload();
+  assert.equal(await page.inputValue('#theme'), 'crema');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'crema');
+  await page.selectOption('#theme', 'carbon');
+  assert.equal(await bg(), 'rgb(23, 21, 26)');
+  await page.selectOption('#theme', 'auto');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), undefined);
+  await page.emulateMedia({ colorScheme: 'light' });
+  assert.equal(await bg(), 'rgb(246, 239, 227)');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  assert.equal(await bg(), 'rgb(23, 21, 26)');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.selectOption('#theme', 'crema');
+  ok('apariencia crema, carbón y automática (sigue al sistema y se recuerda)');
+
   await page.goto(url);
   await page.screenshot({ path: path.join(shots, 'inicio.png') });
   for (const width of [1200, 360]) {

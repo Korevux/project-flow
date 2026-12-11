@@ -1,5 +1,10 @@
 # Cambios
 
+## 1.1.1 — 2026-12-11
+
+- **Apariencia elegible:** crema (claro), carbón (oscuro) o automática, según el sistema. Se recuerda en cada dispositivo.
+- Compatibilidad: ya no se rompe en iPhone o iPad con iOS anterior a 16.4.
+
 ## 1.1.0 — 2026-12-11
 
 - **Usar en un trabajo:** aplica un procedimiento a un proyecto y marca los pasos que ya hiciste. Guarda la versión usada y se incluye en el resumen y en las instrucciones para IA.
