@@ -4,6 +4,8 @@ Miniapp web gratuita para pasar de una idea desordenada a un proyecto organizado
 
 Sin cuentas, sin servidor, sin rastreadores y sin dependencias. Funciona sin conexión.
 
+**Pruébala en línea:** https://project-flow.krvx.workers.dev
+
 ## Qué problema resuelve
 
 Hay ideas, herramientas y conocimientos, pero cuesta organizar el trabajo, recordar por qué se decidió algo y reutilizar lo aprendido. Project Flow reúne eso en un solo recorrido.
