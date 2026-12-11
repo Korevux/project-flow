@@ -368,12 +368,26 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   await page.goto(url + '#/procedimientos');
   await page.locator('#guides-title').waitFor();
   assert.equal(await page.locator('.gcard').count(), 11);
-  await click('Abrir la guía ' + (await page.locator('.gcard h3').first().innerText()).replace(/^\S+\s/, ''));
+  await click('Abrir la guía ' + await page.locator('.gcard h3').first().innerText());
   await page.locator('[role=dialog], dialog').first().waitFor();
-  await page.keyboard.press('Escape');
+  await page.locator('#g-target').selectOption('nuevo');
+  await page.locator('#g-addstep').click();
+  await page.waitForURL(/#\/procedimientos\/[\w-]+$/);
+  assert.ok(await page.evaluate(() => JSON.stringify(PF.store.db.procedures).includes('Usar la guía «')));
+  await page.goto(url + '#/procedimientos');
   await page.locator('#add-review').click();
   await page.getByText('Revisar mi app por dentro').first().waitFor();
   ok('guías de Francisco: 11 fichas, abrir una y añadir el procedimiento');
+
+  await page.keyboard.press('Control+k');
+  await page.locator('.pal input').fill('quiero guardar los datos en una base de datos');
+  assert.match(await page.locator('.pal-item').first().innerText(), /Guía de Francisco/);
+  await page.locator('.pal input').fill('zzqx vuelo');
+  await page.locator('.pal-item', { hasText: 'Crear con IA' }).first().waitFor();
+  await page.keyboard.press('Enter');
+  await page.waitForURL(/#\/crear$/);
+  assert.equal(await page.locator('#wiz-need').inputValue(), 'zzqx vuelo');
+  ok('Ctrl K sugiere la guía y, sin coincidencias, ofrece Crear con IA con el texto');
 
   assert.equal(await page.evaluate(() => window.pwned), undefined);
   assert.deepEqual(errors, []);

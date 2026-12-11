@@ -121,6 +121,16 @@
       persist();
       location.hash = `#/procedimientos/${p.id}`;
     },
+    addGuideStep(procId, text, guideId) {
+      const step = { id: model.uid(), text, guide: guideId };
+      if (!procId) { this.addProcedure(model.newProcedure({ name: 'Procedimiento con guías', steps: [step] })); return; }
+      const proc = store.db.procedures.find((x) => x.id === procId);
+      if (!proc) return;
+      proc.steps.push(step);
+      store.touched(proc);
+      persist();
+      location.hash = `#/procedimientos/${proc.id}`;
+    },
     removeProcedure(p) {
       if (!confirm(`¿Borrar el procedimiento «${p.name}»? No se puede deshacer.`)) return;
       store.db.procedures = store.db.procedures.filter((x) => x !== p);

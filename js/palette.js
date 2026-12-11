@@ -110,7 +110,10 @@
     };
     input.addEventListener('input', () => {
       const q = input.value.trim();
-      shown = q ? all.map((c) => [c, score(c[1], q)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).map((x) => x[0]) : all;
+      const found = q ? all.map((c) => [c, score(c[1], q)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).map((x) => x[0]) : all;
+      const extra = q.length >= 3 ? PF.guideUI.suggest(q) : [];
+      if (q.length >= 3 && !found.length) extra.push(['Crear', `Crear con IA: «${q.length > 60 ? `${q.slice(0, 59)}…` : q}»`, '', () => { Object.assign(PF.app.wiz, { mode: 'crear', need: q, prompt: '', response: '', result: null }); location.hash = '#/crear'; }]);
+      shown = q ? [...extra, ...found] : all;
       active = 0;
       paint();
     });

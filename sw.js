@@ -1,6 +1,6 @@
 /* Service worker: deja la app lista para usarse sin conexión. Con red siempre sirve lo más nuevo. */
 'use strict';
-const VERSION = '1.5.0';
+const VERSION = '1.5.1';
 const CACHE = `project-flow-${VERSION}`;
 const FILES = ['./', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'js/theme.js', 'js/guides.js', 'js/model.js', 'js/export.js', 'js/prompts.js', 'js/ai.js', 'js/store.js', 'js/ui.js', 'js/views-project.js',

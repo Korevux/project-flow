@@ -49,7 +49,7 @@
       if (!found.length) { ui.copy(text); return; }
       warn.hidden = false;
       warn.replaceChildren(
-        el('p', null, el('strong', null, '⚠️ Regla de oro. '), `Parece que hay ${found.map((x) => x.label).join(', ')}. ${guides.GOLD_RULE}`),
+        el('p', null, el('strong', null, 'Regla de oro. '), `Parece que hay ${found.map((x) => x.label).join(', ')}. ${guides.GOLD_RULE}`),
         el('div', { class: 'actions' },
           button('Copiar igual', () => { ui.copy(text); warn.hidden = true; }, { id: 'g-copy-anyway' }),
           project ? el('a', { class: 'btn', href: `#/p/${project.id}/ficha`, onclick: close }, 'Revisar la ficha') : null));
@@ -65,6 +65,17 @@
       location.hash = '#/crear';
     };
 
+    let target = '';
+    const addTo = app && !opts.step ? el('div', { class: 'row gadd' },
+      ui.select('Añadir como paso a', '', { '': 'Elige un procedimiento…', nuevo: 'Un procedimiento nuevo', ...Object.fromEntries(PF.store.db.procedures.map((x) => [x.id, x.name || 'Sin nombre'])) },
+        (v) => { target = v; }, { id: 'g-target' }),
+      button('Añadir como paso', () => {
+        if (!target) { document.getElementById('g-target').focus(); return; }
+        const id = target === 'nuevo' ? '' : target;
+        close();
+        app.addGuideStep(id, `Usar la guía «${guide.title}»: ${guide.summary}`, guide.id);
+      }, { id: 'g-addstep' })) : null;
+
     const chooser = opts.onChoose ? el('div', { class: 'field' },
       el('label', { for: 'g-choose' }, 'Guía de este paso'),
       el('select', { id: 'g-choose', value: guides.clean(opts.step.guide), onchange: (e) => { const v = e.target.value; close(); opts.onChoose(v); } },
@@ -73,16 +84,17 @@
     box = el('div', { class: 'pal-back', onmousedown: (e) => { if (e.target === e.currentTarget) close(); }, onkeydown: keys },
       el('div', { class: 'pal guide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'g-title', 'aria-describedby': 'g-summary' },
         el('p', { class: 'g-kicker' }, guide.num ? `Capítulo ${guide.num} · ${guide.concept}` : guide.concept),
-        el('h2', { id: 'g-title' }, `${guide.emoji} ${guide.title}`),
+        el('h2', { id: 'g-title' }, guide.title),
         el('p', { id: 'g-summary' }, guide.summary),
-        holes ? el('p', { class: 'g-note' }, 'Faltan datos del proyecto: quedan marcados como [completa: …]. ',
-          project ? el('a', { href: `#/p/${project.id}/ficha`, onclick: close }, 'Completar la ficha') : 'Rellénalos al pegar.') : null,
-        el('details', null, el('summary', null, 'Ver la instrucción'), el('pre', { tabindex: '0' }, text)),
+        holes ? el('p', { class: 'g-note' }, 'Te faltan datos de tu proyecto; la IA te entenderá mejor si los completas. ',
+          project ? el('a', { href: `#/p/${project.id}/ficha`, onclick: close }, 'Completar la ficha') : 'Elige un proyecto o rellena los huecos al pegar.') : null,
+        el('details', { open: true }, el('summary', null, 'La instrucción que se copia'), el('pre', { tabindex: '0' }, text)),
         warn,
         el('div', { class: 'actions' },
           button('Copiar instrucción', doCopy, { id: 'g-copy', icon: 'copy', cls: 'primary' }),
           guide.url ? el('a', { class: 'btn', href: guide.url, target: '_blank', rel: 'noopener noreferrer' }, 'Leer el capítulo ↗') : null,
           project ? button('Guardar lo que respondió', saveAnswer, { id: 'g-save' }) : null),
+        addTo,
         chooser,
         el('div', { class: 'g-foot' },
           el('span', null, `Guía de ${guides.AUTHOR}, serie «${guides.SERIES}».`),
@@ -100,7 +112,7 @@
       type: 'button', class: 'gtag', title: chosen ? 'Guía elegida para este paso' : 'Guía sugerida por las palabras del paso',
       'aria-label': `Guía ${chosen ? 'elegida' : 'sugerida'}: ${guide.title}, de ${guides.AUTHOR}`,
       onclick: () => open(app, guide.id, project, { step, onChoose })
-    }, `${guide.emoji} ${guide.title}`, el('small', null, ` · ${guides.AUTHOR}`)));
+    }, guide.title, el('small', null, ` · ${guides.AUTHOR}`)));
   }
 
   /* Selector para el editor de procedimientos: la persona fija la guía de cada paso. */
@@ -128,23 +140,32 @@
     if (!projects.some((x) => x.id === chosenProject)) chosenProject = projects[0] ? projects[0].id : '';
     const project = () => projects.find((x) => x.id === chosenProject) || null;
     return el('section', { class: 'guides', 'aria-labelledby': 'guides-title' },
-      el('h2', { id: 'guides-title' }, `Guías de ${guides.AUTHOR}`),
-      el('p', { class: 'muted' }, `La serie «${guides.SERIES}» explica una app por dentro con analogías del día a día. Cada guía trae una instrucción para tu IA, que se completa con los datos de tu proyecto.`),
-      el('div', { class: 'row guides-bar' },
-        projects.length ? ui.select('Rellenar con los datos de', chosenProject, Object.fromEntries(projects.map((x) => [x.id, x.name])), (v) => { chosenProject = v; }, { id: 'guides-project' }) : null,
-        button(`Añadir: ${guides.REVIEW.name}`, () => addReview(app), { icon: 'plus', id: 'add-review' })),
-      el('ul', { class: 'grid' }, guides.ALL.map((x) => el('li', { class: 'card gcard' },
-        el('p', { class: 'g-kicker' }, x.num ? `Capítulo ${x.num} · ${x.concept}` : x.concept),
-        el('h3', null, `${x.emoji} ${x.title}`),
+      el('h2', { id: 'guides-title', class: 'guides-h' }, `Guías de ${guides.AUTHOR}`),
+      el('p', { class: 'muted' }, `Estas guías ayudan a tus pasos: se ofrecen solas cuando un paso las necesita (mira la etiqueta junto al paso) y también al buscar con Ctrl K. La serie «${guides.SERIES}» explica una app por dentro con analogías del día a día; cada guía trae una instrucción para tu IA que se completa con los datos de tu proyecto.`),
+      projects.length ? el('div', { class: 'row guides-bar' },
+        ui.select('Rellenar con los datos de', chosenProject, Object.fromEntries(projects.map((x) => [x.id, x.name])), (v) => { chosenProject = v; }, { id: 'guides-project' })) : el('p', { class: 'muted' }, 'Crea un proyecto para que las guías se rellenen con tus datos.'),
+      el('ul', { class: 'glist' }, guides.ALL.map((x) => el('li', { class: `card gcard${x.num ? '' : ' gfeat'}` },
+        el('p', { class: 'g-kicker' }, x.num ? `Capítulo ${x.num} · ${x.concept}` : `Empieza aquí · ${x.concept}`),
+        el('h3', null, x.title),
         el('p', { class: 'muted' }, x.summary),
-        button(`Abrir guía`, () => open(app, x.id, project()), { id: `guide-${x.id}`, 'aria-label': `Abrir la guía ${x.title}` })))));
+        button('Abrir guía', () => open(app, x.id, project()), { id: `guide-${x.id}`, 'aria-label': `Abrir la guía ${x.title}` })))),
+      el('div', { class: 'card gready' },
+        el('h3', null, `Procedimiento listo: ${guides.REVIEW.name}`),
+        el('p', { class: 'muted' }, 'Un procedimiento ya armado que reúne las guías. Se guarda como «Propuesto».'),
+        button('Añadir a mis procedimientos', () => addReview(app), { icon: 'plus', id: 'add-review' })));
   }
 
   /* Comandos para la paleta Ctrl K. */
+  /* Sugerencia al buscar en Ctrl K: la guía que encaja con lo que se quiere hacer. */
+  const suggest = (q) => {
+    const x = guides.match(q);
+    return x ? [['Sugerida', `Guía de ${guides.AUTHOR}: ${x.title}`, '', () => open(PF.app, x.id, current())]] : [];
+  };
+
   const commands = () => [
     ...guides.ALL.map((x) => [`Guías de ${guides.AUTHOR}`, `Guía: ${x.title}`, '', () => open(PF.app, x.id, current())]),
     [`Guías de ${guides.AUTHOR}`, `Añadir procedimiento: ${guides.REVIEW.name}`, '', () => addReview(PF.app)]
   ];
 
-  PF.guideUI = { open, close, tag, chooser, section, commands };
+  PF.guideUI = { open, close, tag, chooser, section, commands, suggest };
 })(window.PF);

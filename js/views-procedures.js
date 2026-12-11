@@ -22,9 +22,8 @@
       el('div', { class: 'actions' },
         el('a', { class: 'btn primary', href: '#/crear' }, 'Crear con IA'),
         button('Nuevo procedimiento (a mano)', () => app.addProcedure(model.newProcedure({ name: 'Nuevo procedimiento' })), { icon: 'plus' })),
-      ...(store.db.procedures.length ? groups.flat().filter(Boolean)
-        : [empty('Todavía no hay procedimientos. Créalo aquí o desde los aprendizajes de un proyecto.')]),
-      PF.guideUI.section(app)
+      ...(store.db.procedures.length ? [...groups.flat().filter(Boolean), PF.guideUI.section(app)]
+        : [empty('Todavía no hay procedimientos. Créalo aquí o desde los aprendizajes de un proyecto.'), PF.guideUI.section(app)])
     ];
   }
 

@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.5.1 — 2026-12-11
+
+- **Ctrl K sugiere la guía:** al escribir lo que quieres hacer aparece arriba la guía de Francisco que encaja; si nada coincide, ofrece «Crear con IA» con tu texto.
+- Guías rediseñadas: «Empieza aquí» destacada, capítulos en lista, sección visible aunque no tengas procedimientos y sin emojis.
+- **Añadir una guía como paso** de un procedimiento (o de uno nuevo) desde su ficha.
+- La ficha muestra la instrucción abierta y un aviso de datos faltantes en lenguaje llano.
+
 ## 1.5.0 — 2026-12-11
 
 - **Guías de Francisco Velásquez** (serie «Tu app por dentro», comunidad Imperio), usadas con su permiso: sección con 11 fichas en Procedimientos, etiqueta y ficha en pasos y tareas, y aviso de la regla de oro.

@@ -2,7 +2,7 @@
 (function (PF) {
   'use strict';
   const { el, button, toast } = PF.ui;
-  const VERSION = '1.5.0';
+  const VERSION = '1.5.1';
   let installEvent = null;
   let askedUpdate = false;
 
