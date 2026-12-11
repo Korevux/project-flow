@@ -6,6 +6,8 @@
   const TABS = [['ficha', 'Ficha'], ['fases', 'Fases'], ['pendientes', 'Pendientes'], ['procedimientos', 'Procedimientos'], ['decisiones', 'Decisiones'], ['aprendizajes', 'Aprendizajes'], ['resumen', 'Resumen']];
 
   const set = (app, p, target, key) => (v) => { target[key] = v; app.touch(p); };
+  /* Etiqueta de la guía de Francisco; al cambiarla se guarda en el paso o la tarea. */
+  const gtag = (app, p, item) => PF.guideUI.tag(app, item, p, (v) => { item.guide = v; app.change(p); });
 
   function ficha(app, p) {
     return [el('div', { class: 'card' }, model.PROJECT_FIELDS.map(([key, label, hint]) =>
@@ -21,7 +23,8 @@
         if (!confirm(`¿Borrar la tarea «${t.text}»?`)) return;
         s.tasks.splice(s.tasks.indexOf(t), 1);
         app.change(p, `add-${s.id}`);
-      }, { icon: 'trash', only: true }));
+      }, { icon: 'trash', only: true }),
+      gtag(app, p, t));
   }
 
   function stageCard(app, p, s, i) {
@@ -83,7 +86,8 @@
       ? el('ul', { class: 'tasks card' }, items.map(({ stage, task }) => el('li', { class: 'task' },
         el('input', { type: 'checkbox', id: `c-${task.id}`, 'aria-label': `Completada: ${task.text}`, onchange: () => { task.done = true; app.change(p); ui.toast('Tarea completada'); } }),
         el('label', { for: `c-${task.id}`, class: 'grow' }, task.text, el('small', null, stage.name || 'Fase sin nombre')),
-        el('span', { class: `tag ${task.priority}` }, model.PRIORITY[task.priority]))))
+        el('span', { class: `tag ${task.priority}` }, model.PRIORITY[task.priority]),
+        gtag(app, p, task))))
       : empty('No hay tareas pendientes.')];
   }
 
@@ -117,7 +121,8 @@
         el('p', { class: 'muted' }, `${pr.state}: ${pr.done} de ${pr.total} pasos`),
         el('ul', { class: 'tasks' }, run.steps.map((s, i) => el('li', { class: `task${s.done ? ' done' : ''}` },
           el('input', { type: 'checkbox', id: `c-${s.id}`, checked: s.done, onchange: (e) => { s.done = e.target.checked; app.change(p, `c-${s.id}`); } }),
-          el('label', { for: `c-${s.id}`, class: 'grow' }, `${i + 1}. ${s.text}`)))));
+          el('label', { for: `c-${s.id}`, class: 'grow' }, `${i + 1}. ${s.text}`),
+          gtag(app, p, s)))));
     };
     return [start, ...(p.runs.length ? p.runs.map(runCard) : [empty('Todavía no aplicaste ningún procedimiento a este trabajo.')])];
   }

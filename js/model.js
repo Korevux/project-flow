@@ -1,8 +1,8 @@
 /* Datos y reglas, sin DOM: sirve en el navegador y en las pruebas de Node. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.PF = Object.assign(root.PF || {}, { model: factory() });
-})(this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./guides.js'));
+  else root.PF = Object.assign(root.PF || {}, { model: factory(root.PF.guides) });
+})(this, function (guides) {
   'use strict';
   const PROJECT_STATUS = { idea: 'Idea', activo: 'En marcha', pausa: 'En pausa', terminado: 'Terminado' };
   const STAGE_STATUS = { pendiente: 'Pendiente', curso: 'En curso', hecha: 'Completada' };
@@ -11,6 +11,7 @@
 
   /* [clave, etiqueta, ayuda] */
   const PROJECT_FIELDS = [
+    ['business', 'A qué te dedicas', 'Tu negocio u oficio, en pocas palabras. Las guías de IA lo usan como contexto.'],
     ['description', 'Descripción', 'La idea tal como la tienes, aunque esté desordenada.'],
     ['problem', 'Problema que resuelve', 'Qué pasa hoy que quieres cambiar.'],
     ['audience', 'Para quién es', 'Una persona o un grupo concreto.'],
@@ -84,7 +85,9 @@
   };
   const texts = (raw, fields) => Object.fromEntries(fields.map(([k]) => [k, str(obj(raw)[k])]));
 
-  const newTask = (raw) => ({ id: safeId(obj(raw).id), text: str(obj(raw).text, 500), priority: oneOf(obj(raw).priority, PRIORITY, 'media'), done: obj(raw).done === true });
+  /* Guía de un paso o tarea: id conocido, «ninguna» o vacío (= sugerencia automática). */
+  const guide = (v) => guides.clean(v);
+  const newTask = (raw) => ({ id: safeId(obj(raw).id), text: str(obj(raw).text, 500), priority: oneOf(obj(raw).priority, PRIORITY, 'media'), done: obj(raw).done === true, guide: guide(obj(raw).guide) });
   const newStage = (raw) => {
     const s = obj(raw);
     return {
@@ -100,7 +103,7 @@
     return {
       id: safeId(r.id), procedureId: idOrEmpty(r.procedureId), name: str(r.name, 120).trim() || 'Procedimiento',
       version: version(r.version), status: oneOf(r.status, PROC_STATUS, 'propuesto'), startedAt: date(r.startedAt),
-      steps: dedupe(list(r.steps).map((s) => ({ id: safeId(obj(s).id), text: str(obj(s).text, 2000), done: obj(s).done === true })))
+      steps: dedupe(list(r.steps).map((s) => ({ id: safeId(obj(s).id), text: str(obj(s).text, 2000), done: obj(s).done === true, guide: guide(obj(s).guide) })))
     };
   };
   const newDecision = (raw) => ({ id: safeId(obj(raw).id), date: date(obj(raw).date), ...texts(raw, DECISION_FIELDS) });
@@ -129,7 +132,7 @@
       projectId: idOrEmpty(r.projectId),
       name: str(r.name, 120).trim() || 'Procedimiento sin nombre',
       ...texts(r, PROC_FIELDS),
-      steps: dedupe(list(r.steps).map((s) => ({ id: safeId(obj(s).id), text: str(typeof s === 'string' ? s : obj(s).text, 2000) }))),
+      steps: dedupe(list(r.steps).map((s) => ({ id: safeId(obj(s).id), text: str(typeof s === 'string' ? s : obj(s).text, 2000), guide: guide(obj(s).guide) }))),
       status: oneOf(r.status, PROC_STATUS, 'propuesto'),
       version: version(r.version),
       testedAt: date(r.testedAt), evidence: str(r.evidence), approvedAt: date(r.approvedAt), approvedBy: str(r.approvedBy, 120),
@@ -183,7 +186,7 @@
   }
 
   function createRun(proc) {
-    const steps = proc.steps.filter((s) => s.text.trim()).map((s) => ({ text: s.text }));
+    const steps = proc.steps.filter((s) => s.text.trim()).map((s) => ({ text: s.text, guide: s.guide }));
     if (!steps.length) throw new Error('Este procedimiento aún no tiene pasos.');
     return newRun({ procedureId: proc.id, name: proc.name, version: proc.version, status: proc.status, startedAt: today(), steps });
   }
@@ -194,7 +197,7 @@
   }
 
   function stageFromProcedure(proc) {
-    return newStage({ name: proc.name, goal: proc.goal, notes: proc.avoid, tasks: proc.steps.filter((s) => s.text.trim()).map((s) => ({ text: s.text.slice(0, 500) })) });
+    return newStage({ name: proc.name, goal: proc.goal, notes: proc.avoid, tasks: proc.steps.filter((s) => s.text.trim()).map((s) => ({ text: s.text.slice(0, 500), guide: s.guide })) });
   }
 
   const allTasks = (project) => project.stages.flatMap((s) => s.tasks);
@@ -209,7 +212,8 @@
       .sort((a, b) => ORDER[a.task.priority] - ORDER[b.task.priority]);
   }
   function nextStep(project) {
-    const missing = PROJECT_FIELDS.find(([k]) => k !== 'scope' && !project[k].trim());
+    /* «A qué te dedicas» y el alcance son opcionales: no bloquean el siguiente paso. */
+    const missing = PROJECT_FIELDS.find(([k]) => k !== 'scope' && k !== 'business' && !project[k].trim());
     if (missing) return { tab: 'ficha', text: `Completa «${missing[1]}»` };
     const first = pending(project)[0];
     if (first) return { tab: 'pendientes', text: `${first.stage.name || 'Fase'}: ${first.task.text}` };

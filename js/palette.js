@@ -44,7 +44,8 @@
       ['Acciones', 'Sonido de teclas: activar o apagar', '⇧ S', sound.toggle],
       ['Acciones', 'Ver atajos de teclado', '?', () => setTimeout(help, 0)],
       ...db.projects.map((p) => ['Proyectos', p.name || 'Sin nombre', '', go(`#/p/${p.id}/ficha`)]),
-      ...db.procedures.map((p) => ['Procedimientos', p.name || 'Sin nombre', '', go(`#/procedimientos/${p.id}`)])
+      ...db.procedures.map((p) => ['Procedimientos', p.name || 'Sin nombre', '', go(`#/procedimientos/${p.id}`)]),
+      ...PF.guideUI.commands()
     ];
   }
 

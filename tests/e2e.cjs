@@ -365,6 +365,16 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   await page.waitForURL(/ficha$/);
   ok('borrar proyecto, ruta inexistente, datos dañados y ejemplo');
 
+  await page.goto(url + '#/procedimientos');
+  await page.locator('#guides-title').waitFor();
+  assert.equal(await page.locator('.gcard').count(), 11);
+  await click('Abrir la guía ' + (await page.locator('.gcard h3').first().innerText()).replace(/^\S+\s/, ''));
+  await page.locator('[role=dialog], dialog').first().waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#add-review').click();
+  await page.getByText('Revisar mi app por dentro').first().waitFor();
+  ok('guías de Francisco: 11 fichas, abrir una y añadir el procedimiento');
+
   assert.equal(await page.evaluate(() => window.pwned), undefined);
   assert.deepEqual(errors, []);
   const origin = new URL(url).origin;

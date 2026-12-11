@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.5.0 — 2026-12-11
+
+- **Guías de Francisco Velásquez** (serie «Tu app por dentro», comunidad Imperio), usadas con su permiso: sección con 11 fichas en Procedimientos, etiqueta y ficha en pasos y tareas, y aviso de la regla de oro.
+- Cada guía trae una instrucción para tu IA que se rellena con los datos de tu proyecto.
+- Procedimiento de ejemplo «Revisar mi app por dentro» y comandos de las guías en `Ctrl K`.
+
 ## 1.4.0 — 2026-12-11
 
 - **Diseño de herramienta profesional:** **estilo metro**: cada proyecto es una línea de color, cada fase una estación y el tren avanza con tus tareas; las tareas son paradas que se encienden al marcarlas.

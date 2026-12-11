@@ -256,6 +256,40 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .help dd { margin: 0; }
 .help .btn.primary { --key: var(--orange); --key-ink: #141414; --key-edge: #7a2e00; border-color: #7a2e00; }
 
+/* Guías de Francisco: etiqueta en los pasos, selector en el editor y ficha. */
+.task:has(> .gline) { flex-wrap: wrap; }
+.gline { flex: 1 1 100%; padding-left: 2.4rem; margin: -.2rem 0 .3rem; }
+.gtag { font: 700 .78rem/1.2 var(--sans); color: var(--text); background: var(--card); border: 2px solid var(--text); border-radius: 999px; padding: .25rem .7rem; cursor: pointer; box-shadow: 2px 2px 0 var(--orange); transition: transform .12s, box-shadow .12s; text-align: left; }
+.gtag:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--orange); }
+.gtag:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--orange); }
+.gtag small { display: inline; font-weight: 500; color: var(--muted); }
+.steps li > .grow { display: inline-block; width: calc(100% - 11rem); vertical-align: middle; }
+.steps li > .grow .field { display: block; width: 100%; }
+.gpick { display: flex; align-items: center; gap: .5rem; margin: .1rem 0 .5rem; font-size: .85rem; color: var(--muted); }
+.gpick label { white-space: nowrap; font-weight: 700; }
+.gpick select { min-height: 2rem !important; padding: .15rem .5rem !important; font-size: .85rem; flex: 1; min-width: 0; }
+.gpick .btn { min-height: 2rem; padding: .1rem .7rem; font-size: .8rem; margin: 0; }
+.guide { padding: 1.25rem 1.4rem; overflow-y: auto; }
+.guides { margin-top: 2.5rem; padding-top: 1rem; border-top: 3px solid var(--text); }
+.guides-bar { align-items: flex-end; flex-wrap: wrap; }
+.guides-bar .field { flex: 1 1 16rem; margin: 0; }
+.gcard { display: flex; flex-direction: column; }
+.gcard h3 { margin: .2rem 0 .4rem; }
+.gcard p.muted { flex: 1; margin-top: 0; }
+.gcard .btn { align-self: flex-start; }
+.gcard .g-kicker { margin: 0; font: 700 .7rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--orange-text); }
+.guide h2 { margin: 0 0 .5rem; color: #fff; }
+.guide a:not(.btn) { color: #ffcc00; }
+.guide .g-kicker { margin: 0 0 .3rem; font: 700 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8a857a; }
+.guide .g-note { font-size: .85rem; color: #d9d4c7; border-left: 4px solid #ffcc00; padding-left: .6rem; }
+.guide details summary { color: #b9b4a8; }
+.guide pre { background: #262626; color: #f2efe6; border-radius: 4px; padding: .8rem; max-height: 14rem; }
+.guide .gold { background: #3a1d0c; border: 2px solid var(--orange); border-radius: 4px; padding: .7rem .9rem; margin: .6rem 0; }
+.guide .gold p { margin: 0; }
+.guide .btn.primary { --key: var(--orange); --key-ink: #141414; --key-edge: #7a2e00; border-color: #7a2e00; }
+.guide .field label { color: #b9b4a8; font-weight: 700; font-size: .85rem; }
+.guide .g-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: .8rem; padding-top: .7rem; border-top: 1px solid #333; font-size: .78rem; color: #8a857a; }
+
 @media (max-width: 40rem) {
   :root { --dot: 30px; --ring: 6px; }
   .card { padding: .9rem; }
@@ -278,6 +312,9 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   .title > .field { flex: 1 1 0; }
   .row .field:has(input[type=date]) { flex: 1 1 0; }
   .steps li .field { width: 100%; }
+  .steps li > .grow { width: 100%; }
+  .gline { padding-left: 0; }
+  .gpick { flex-wrap: wrap; }
   .st .name { font-size: .75rem; }
   .st em { font-size: .62rem; padding: .05rem .2rem; }
   .pal-back { padding-top: 1rem; }

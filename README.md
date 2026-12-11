@@ -91,7 +91,7 @@ PLAYWRIGHT=/ruta/a/playwright node tests/e2e.cjs     # navegador real (requiere 
 
 ## Créditos
 
-La idea de las instrucciones «guarda una versión antes de cambiar» y «explícame el proyecto sin jerga» nace de la serie *Tu app por dentro* que Francisco compartió en la comunidad Imperio. Los textos de esta aplicación son propios.
+Las guías de la sección «Guías de Francisco» vienen de la serie *Tu app por dentro*, de **Francisco Velásquez**, compartida en la comunidad Imperio (Skool). Se usan con su permiso y cada guía enlaza a su capítulo. Los demás textos de esta aplicación son propios.
 
 ## Licencia
 

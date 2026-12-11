@@ -1,10 +1,10 @@
 /* Service worker: deja la app lista para usarse sin conexión. Con red siempre sirve lo más nuevo. */
 'use strict';
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const CACHE = `project-flow-${VERSION}`;
 const FILES = ['./', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-  'js/theme.js', 'js/model.js', 'js/export.js', 'js/prompts.js', 'js/ai.js', 'js/store.js', 'js/ui.js', 'js/views-project.js',
-  'js/views-procedures.js', 'js/views-other.js', 'js/views-ai.js', 'js/palette.js', 'js/pwa.js'];
+  'js/theme.js', 'js/guides.js', 'js/model.js', 'js/export.js', 'js/prompts.js', 'js/ai.js', 'js/store.js', 'js/ui.js', 'js/views-project.js',
+  'js/views-procedures.js', 'js/views-other.js', 'js/views-ai.js', 'js/views-guides.js', 'js/palette.js', 'js/pwa.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));

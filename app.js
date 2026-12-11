@@ -176,6 +176,7 @@
   themeSelect.value = PF.theme.get();
   themeSelect.addEventListener('change', (e) => PF.theme.set(e.target.value));
 
+  PF.app = app; // para abrir guías desde la paleta
   store.load();
   warn(store.problem);
   render();
