@@ -39,7 +39,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 
   await page.goto(url);
   await page.getByText('Aún no tienes proyectos').waitFor();
-  assert.ok(await page.locator('details[open] summary', { hasText: '¿Cómo empiezo?' }).isVisible());
+  assert.ok(await page.locator('#start-ai').isVisible());
   await click('Crear proyecto');
   assert.equal(await page.locator('.grid li').count(), 0);
   ok('estado vacío y no se crea sin nombre');
@@ -168,6 +168,59 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   await page.getByText('Sin empezar: 0 de 1 pasos').waitFor();
   ok('usar un procedimiento en un trabajo: marcar, recargar, cancelar y quitar');
 
+  // Crear con IA: pedir, pegar la respuesta, revisar y guardar
+  await nav('Crear con IA');
+  await click('Crear la instrucción');
+  await page.getByText('Cuéntame qué necesitas').first().waitFor();
+  await page.fill('#wiz-need', 'Publicar mi landing sin errores');
+  await page.fill('#wiz-steps', 'Construirla\nSubirla');
+  await click('Crear la instrucción');
+  assert.match(await page.inputValue('#wiz-prompt'), /Publicar mi landing[\s\S]*1\. Construirla[\s\S]*"tipo":"procedimiento"/);
+  await click('Revisar respuesta');
+  assert.match(await page.locator('#wiz-response-err').innerText(), /Pega primero/);
+  await page.fill('#wiz-response', 'no es json');
+  await click('Revisar respuesta');
+  assert.match(await page.locator('#wiz-response-err').innerText(), /formato esperado/);
+  const answer = JSON.stringify({ tipo: 'procedimiento', procedimiento: { nombre: 'Publicar una landing', objetivo: 'Salir en línea', contexto: 'Cuando la página esté lista', pasos: ['Construirla', 'Subirla', 'Probar el botón'], errores: 'Olvidar el dominio', estado: 'aprobado' } });
+  await page.fill('#wiz-response', 'Aquí va:\n```json\n' + answer + '\n```');
+  await click('Revisar respuesta');
+  await page.getByText('Todo entra como propuesta').waitFor();
+  await click('Guardar');
+  await page.waitForURL(/procedimientos\/[\w-]+$/);
+  assert.equal(await page.locator('#proc-badge').innerText(), 'Propuesto · v1');
+  assert.equal(await page.inputValue('#pc-name'), 'Publicar una landing');
+  assert.equal(await page.locator('.steps li').count(), 3);
+  // skill
+  const skill = read(await download('Descargar SKILL.md'));
+  assert.match(skill, /^---\nname: publicar-una-landing\n/);
+  assert.ok(skill.includes('sin probar') && skill.includes('3. Probar el botón'));
+  // mejorar con IA conserva el id y baja a propuesto
+  await click('Mejorar con IA');
+  await page.waitForURL(/#\/crear$/);
+  assert.equal(await page.locator('input[name=mode]:checked').getAttribute('value'), 'mejorar');
+  await click('Crear la instrucción');
+  assert.match(await page.inputValue('#wiz-prompt'), /Publicar una landing/);
+  await page.fill('#wiz-response', JSON.stringify({ tipo: 'mejora', procedimiento: { nombre: 'Publicar una landing', pasos: ['Construirla', 'Subirla', 'Probar', 'Medir'] } }));
+  await click('Revisar respuesta');
+  await click('Guardar');
+  await page.waitForURL(/procedimientos\/[\w-]+$/);
+  await page.locator('#pc-name').waitFor();
+  await page.locator('.steps li').nth(3).waitFor();
+  assert.equal(await page.locator('.steps li').count(), 4);
+  // sesión: decisiones y aprendizajes a un proyecto
+  await nav('Crear con IA');
+  await page.locator('input[name=mode][value=sesion]').check();
+  await page.selectOption('#wiz-project', { label: 'Agenda' });
+  await page.fill('#wiz-need', 'Hoy decidimos guardar en el navegador y aprendimos a respaldar.');
+  await click('Crear la instrucción');
+  await page.fill('#wiz-response', JSON.stringify({ tipo: 'sesion', decisiones: [{ decision: 'Guardar en el navegador', motivo: 'Es simple' }], aprendizajes: [{ problema: 'Se perdían datos', solucion: 'Respaldar' }] }));
+  await click('Revisar respuesta');
+  await page.getByText('1 decisiones').waitFor();
+  await click('Guardar');
+  await page.waitForURL(/decisiones$/);
+  assert.equal(await page.getByLabel('Decisión tomada').first().inputValue(), 'Guardar en el navegador');
+  ok('crear con IA: pedir, pegar, revisar y guardar; skill; mejorar; sesión');
+
   await nav('Instrucciones IA');
   await page.selectOption('#ai-project', { label: 'Agenda' });
   for (const type of await page.locator('#ai-type option').evaluateAll((o) => o.map((x) => x.value))) {
@@ -197,7 +250,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   const backup = await download('Descargar respaldo (JSON)');
   await page.setInputFiles('#import', projectJson);
   await page.getByText('Importado: 1 proyecto(s), 1 procedimiento(s)').waitFor();
-  await page.getByText('Proyectos: 1 · Procedimientos: 1').waitFor();
+  await page.getByText('Proyectos: 1 · Procedimientos: 2').waitFor();
   const junk = path.join(shots, 'malo.json');
   fs.writeFileSync(junk, '{nada');
   await page.setInputFiles('#import', junk);
@@ -205,18 +258,18 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   await click('Borrar todos los datos');
   await page.getByText('Proyectos: 0 · Procedimientos: 0').waitFor();
   await page.setInputFiles('#import', backup);
-  await page.getByText('Proyectos: 1 · Procedimientos: 1').waitFor();
+  await page.getByText('Proyectos: 1 · Procedimientos: 2').waitFor();
   await page.setInputFiles('#import', backup); // repetido: aceptar = reemplazar
-  await page.getByText('Proyectos: 1 · Procedimientos: 1').waitFor();
+  await page.getByText('Proyectos: 1 · Procedimientos: 2').waitFor();
   accept = false; // cancelar las dos preguntas = no importar
   await page.setInputFiles('#import', backup);
   await page.waitForTimeout(200);
-  await page.getByText('Proyectos: 1 · Procedimientos: 1').waitFor();
+  await page.getByText('Proyectos: 1 · Procedimientos: 2').waitFor();
   const answers = [false, true]; // no reemplazar, sí copiar
   page.removeAllListeners('dialog');
   page.on('dialog', (d) => (answers.length ? (answers.shift() ? d.accept() : d.dismiss()) : accept ? d.accept() : d.dismiss()));
   await page.setInputFiles('#import', backup);
-  await page.getByText('Proyectos: 2 · Procedimientos: 2').waitFor();
+  await page.getByText('Proyectos: 2 · Procedimientos: 4').waitFor();
   accept = true;
   ok('respaldo, borrado, recuperación, reemplazo o copia, y archivo dañado');
 

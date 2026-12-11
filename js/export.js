@@ -60,6 +60,21 @@
     return out.join('\n') + '\n';
   }
 
+  /* Archivo SKILL.md para Claude Code a partir de un procedimiento. */
+  function skillMarkdown(p) {
+    const name = slug(p.name).slice(0, 64);
+    const oneLine = (v) => String(v).replace(/\s+/g, ' ').trim();
+    const when = oneLine(p.context).slice(0, 300);
+    const description = oneLine(`${p.goal || p.name}.${when ? ` Úsalo cuando: ${when}` : ''}`).slice(0, 1000);
+    const out = ['---', `name: ${name}`, `description: ${JSON.stringify(description)}`, '---', '', `# ${line(p.name)}`, '',
+      `> Estado en Project Flow: ${m.PROC_STATUS[p.status]}, versión ${p.version}.${p.status === 'propuesto' ? ' Es una propuesta sin probar.' : ''}`];
+    blocks(out, p, [['goal', 'Objetivo'], ['context', 'Cuándo usarlo'], ['prerequisites', 'Requisitos previos'], ['tools', 'Herramientas']], 2);
+    const steps = p.steps.filter((s) => s.text.trim());
+    out.push('', '## Pasos', '', ...steps.map((s, i) => `${i + 1}. ${line(s.text)}`));
+    blocks(out, p, [['expected', 'Resultado esperado'], ['avoid', 'Errores que deben evitarse']], 2);
+    return out.join('\n') + '\n';
+  }
+
   const envelope = (type, data) => JSON.stringify({ app: APP, version: VERSION, type, exportedAt: m.now(), data }, null, 2);
   const projectFile = (p, procedures) => envelope('project', { projects: [p], procedures: procedures.filter((x) => x.projectId === p.id) });
   const backupFile = (db) => envelope('backup', { projects: db.projects, procedures: db.procedures });
@@ -114,5 +129,5 @@
   const slug = (v) => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'documento';
 
-  return { procedureToMarkdown, projectSummary, projectFile, backupFile, procedureFile, readImport, applyImport, slug };
+  return { skillMarkdown, procedureToMarkdown, projectSummary, projectFile, backupFile, procedureFile, readImport, applyImport, slug };
 });

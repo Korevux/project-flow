@@ -35,6 +35,7 @@
       const p = store.db.procedures.find((x) => x.id === id);
       return p ? views.procedure(app, p) : missing('Procedimiento');
     }
+    if (section === 'crear') return views.wizard(app);
     if (section === 'ia') return views.ai(app);
     if (section === 'datos') return views.data(app);
     return views.home(app);
@@ -62,6 +63,8 @@
 
   const app = {
     ai: { type: 'analizar', project: '' },
+    wiz: { mode: 'crear', need: '', steps: '', procId: '', projectId: '', prompt: '', response: '', result: null },
+    refresh(focusId) { render(focusId); },
     /* Guarda con una pequeña espera, sin redibujar para no perder el cursor. */
     touch(p) {
       p.updatedAt = model.now();

@@ -19,10 +19,27 @@
     return [
       el('h1', null, 'Procedimientos'),
       el('p', { class: 'lead' }, 'Lo que sabes hacer, escrito para repetirlo. Empieza como propuesta; pasa a probado solo cuando anotas cómo lo probaste.'),
-      el('div', { class: 'actions' }, button('Nuevo procedimiento', () => app.addProcedure(model.newProcedure({ name: 'Nuevo procedimiento' })), { icon: 'plus', cls: 'primary' })),
+      el('div', { class: 'actions' },
+        el('a', { class: 'btn primary', href: '#/crear' }, 'Crear con IA'),
+        button('Nuevo procedimiento (a mano)', () => app.addProcedure(model.newProcedure({ name: 'Nuevo procedimiento' })), { icon: 'plus' })),
       ...(store.db.procedures.length ? groups.flat().filter(Boolean)
         : [empty('Todavía no hay procedimientos. Créalo aquí o desde los aprendizajes de un proyecto.')])
     ];
+  }
+
+  function skillCard(app, p) {
+    const uses = store.db.projects.reduce((n, x) => n + x.runs.filter((r) => r.procedureId === p.id).length, 0);
+    const file = io.skillMarkdown(p);
+    return el('div', { class: 'card', id: 'skill-card' }, el('h2', null, 'Llevarlo a Claude Code como skill'),
+      el('p', { class: uses >= 2 ? '' : 'muted' }, uses >= 2
+        ? `Lo has usado en ${uses} trabajos: es buen candidato a skill, así Claude lo aplica solo.`
+        : `Usado en ${uses} ${uses === 1 ? 'trabajo' : 'trabajos'}. Cuando lo repitas, conviene convertirlo en skill.`),
+      p.status === 'propuesto' ? el('p', { class: 'muted' }, 'Todavía es una propuesta: pruébalo antes de convertirlo en skill.') : null,
+      el('p', { class: 'muted' }, `Guarda el archivo en .claude/skills/${io.slug(p.name).slice(0, 64)}/SKILL.md de tu proyecto, o en ~/.claude/skills/ para usarlo en todos.`),
+      el('div', { class: 'actions' },
+        button('Descargar SKILL.md', () => ui.download('SKILL.md', file), { icon: 'download' }),
+        button('Copiar', () => ui.copy(file), { icon: 'copy' }),
+        button('Mejorar con IA', () => { app.wiz.mode = 'mejorar'; app.wiz.procId = p.id; app.wiz.prompt = ''; app.wiz.result = null; location.hash = '#/crear'; })));
   }
 
   function useInJob(app, p) {
@@ -91,6 +108,7 @@
         button('Añadir paso', () => { const id = model.uid(); p.steps.push({ id, text: '' }); restructure(`st-${id}`); }, { icon: 'plus' }))),
       content(el('div', { class: 'card' }, model.PROC_FIELDS.slice(3).map(area))),
       useInJob(app, p),
+      skillCard(app, p),
       el('div', { class: 'card', id: 'validation' }, el('h2', null, 'Validación'),
         el('p', { class: 'muted' }, 'Marcar «probado» o «aprobado» es una declaración tuya: la aplicación no ejecuta nada.'),
         validation[p.status]()),

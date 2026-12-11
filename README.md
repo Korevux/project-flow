@@ -12,14 +12,16 @@ Hay ideas, herramientas y conocimientos, pero cuesta organizar el trabajo, recor
 
 ## Cómo se usa
 
+0. **Crear con IA** (el camino rápido): cuenta qué necesitas, copia la instrucción en Claude (o cualquier IA), pega su respuesta y guarda el procedimiento como «Propuesto».
 1. **Crea un proyecto** (nombre, descripción, objetivo, estado) y elige las fases iniciales, o pulsa «Ver un ejemplo».
 2. **Ficha:** aclara el problema, para quién es y el alcance.
 3. **Fases:** ajusta las etapas, añade tareas y ponles prioridad. «Pendientes» las ordena.
 4. **Decisiones** y **Aprendizajes:** anótalos cuando ocurren.
 5. **Procedimientos:** marca aprendizajes y conviértelos en un procedimiento. Nace como *Propuesto*; pasa a *Probado* cuando escribes cómo lo probaste, y a *Revisado y aprobado* cuando alguien lo revisa. Para cambiarlo después se abre una versión nueva.
 6. **Usar en un trabajo:** desde un procedimiento, aplícalo a un proyecto. Se crea una lista con sus pasos para ir marcando lo que ya hiciste, y guarda la versión usada. Se ve en la pestaña **Procedimientos** de cada proyecto.
-7. **Instrucciones IA:** diez tipos de texto listos para pegar en tu asistente, con el contexto del proyecto.
-8. **Resumen:** descarga o copia todo el proyecto en Markdown.
+7. **Skill de Claude Code:** cuando repitas un procedimiento, descárgalo como `SKILL.md` para que Claude lo aplique solo.
+8. **Instrucciones IA:** diez tipos de texto listos para pegar en tu asistente, con el contexto del proyecto.
+9. **Resumen:** descarga o copia todo el proyecto en Markdown.
 
 Los estados de validación son lo que tú declaras; la aplicación no ejecuta ni comprueba procedimientos.
 

@@ -83,6 +83,15 @@ progress::-moz-progress-bar { background: var(--orange); }
 .stage.curso { border-color: var(--orange); }
 .badge { display: grid; place-items: center; width: 2rem; height: 2rem; flex: none; border-radius: 50%; background: var(--text); color: var(--bg); font-weight: 750; }
 .stage .head > .field:first-of-type { flex: 3 1 0; }
+.hero { border-color: var(--orange); }
+.flow { padding-left: 1.25rem; }
+.flow li { margin: .35rem 0; }
+.btn { text-decoration: none; }
+.modes { display: grid; gap: .5rem; border: 0; padding: 0; margin: 1rem 0; }
+.modes legend { font-weight: 700; margin-bottom: .5rem; }
+.mode { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; border: 1px solid var(--control); border-radius: .55rem; cursor: pointer; background: var(--card); color: var(--text); font-size: 1rem; font-weight: 600; margin: 0; }
+.mode.on { border-color: var(--orange); box-shadow: inset 0 0 0 1px var(--orange); }
+.mode input { accent-color: var(--orange); width: 1.2rem; height: 1.2rem; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .row > fieldset { flex: 1 1 0; }
 details summary { cursor: pointer; color: var(--muted); padding: .35rem 0; }

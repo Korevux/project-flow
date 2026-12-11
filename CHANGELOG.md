@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.3.0 — 2026-12-11
+
+- **Crear con IA:** cuentas qué necesitas (y tus pasos), la app te da la instrucción, pegas la respuesta de la IA, la revisas y se guarda como procedimiento «Propuesto». Funciona con Claude o cualquier otra IA, sin claves.
+- Mejorar un procedimiento con IA, sacar decisiones y aprendizajes de lo que hiciste y sugerir fases y tareas.
+- **Exportar como skill de Claude Code** (`SKILL.md`), con aviso de cuántas veces lo has usado.
+- Pantalla de inicio rehecha en torno a ese camino.
+
 ## 1.2.0 — 2026-12-11
 
 - **App instalable (PWA):** se instala en el móvil o en el ordenador, con su icono, y se abre sin conexión después de la primera visita.
