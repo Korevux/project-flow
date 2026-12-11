@@ -19,4 +19,5 @@
     }
   };
   apply(get());
+  try { if (localStorage.getItem('projectflow.densidad') === 'compacto') document.documentElement.setAttribute('data-compact', ''); } catch (e) { /* sin almacenamiento */ }
 })();

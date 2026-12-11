@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Project Flow: de una idea desordenada a un proyecto organizado, documentado y reutilizable. Gratis, sin cuenta y sin conexión.">
-  <meta name="theme-color" content="#17151a">
+  <meta name="theme-color" content="#0c0b0f">
   <meta property="og:title" content="Project Flow">
   <meta property="og:description" content="De una idea desordenada a un proyecto organizado, documentado y repetible. Gratis, sin cuenta y sin conexión.">
   <meta property="og:type" content="website">
@@ -23,19 +23,15 @@
 </head>
 <body>
   <a class="skip" href="#main">Saltar al contenido</a>
+  <div class="aurora" aria-hidden="true"></div>
   <header class="top">
     <a class="brand" href="#/">
       <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M7 23c8 0 6-14 18-14" fill="none" stroke="var(--orange)" stroke-width="3.5" stroke-linecap="round"/><circle cx="7" cy="23" r="3.5" fill="currentColor"/><circle cx="25" cy="9" r="3.5" fill="currentColor"/></svg>
       Project Flow
     </a>
     <div class="tools">
-      <nav aria-label="Principal">
-        <a href="#/" data-nav="">Proyectos</a>
-        <a href="#/crear" data-nav="crear">Crear con IA</a>
-        <a href="#/procedimientos" data-nav="procedimientos">Procedimientos</a>
-        <a href="#/ia" data-nav="ia">Instrucciones IA</a>
-        <a href="#/datos" data-nav="datos">Datos</a>
-      </nav>
+      <button type="button" id="open-palette" class="btn cmdk" aria-label="Buscar y comandos" aria-keyshortcuts="Control+K /"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" class="icon"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><span>Buscar…</span><kbd>Ctrl K</kbd></button>
+      <button type="button" id="density" class="btn only" aria-pressed="false" aria-label="Modo compacto" title="Modo compacto (Shift+D)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" class="icon"><path d="M4 10h16M4 14h16M9 3l3 3 3-3M9 21l3-3 3 3"/></svg></button>
       <button type="button" id="install" class="btn" hidden>Instalar app</button>
       <select id="theme" aria-label="Apariencia">
         <option value="auto">Automático</option>
@@ -43,6 +39,13 @@
         <option value="carbon">Carbón</option>
       </select>
     </div>
+    <nav aria-label="Principal">
+      <a href="#/" data-nav="">Proyectos</a>
+      <a href="#/crear" data-nav="crear">Crear con IA</a>
+      <a href="#/procedimientos" data-nav="procedimientos">Procedimientos</a>
+      <a href="#/ia" data-nav="ia">Instrucciones IA</a>
+      <a href="#/datos" data-nav="datos">Datos</a>
+    </nav>
   </header>
   <div id="warning" class="warning" role="alert" hidden></div>
   <main id="main" tabindex="-1"></main>
@@ -62,6 +65,7 @@
   <script src="js/views-procedures.js"></script>
   <script src="js/views-other.js"></script>
   <script src="js/views-ai.js"></script>
+  <script src="js/palette.js"></script>
   <script src="js/pwa.js"></script>
   <script src="app.js"></script>
 </body>

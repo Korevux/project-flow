@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.4.0 — 2026-12-11
+
+- **Diseño de herramienta profesional:** **estilo metro**: cada proyecto es una línea de color, cada fase una estación y el tren avanza con tus tareas; las tareas son paradas que se encienden al marcarlas.
+- **Paleta de comandos** con `Ctrl K` (o `⌘ K`) y `/`: ir a cualquier sección, abrir un proyecto o procedimiento escribiendo parte del nombre, cambiar la apariencia.
+- **Atajos de teclado:** `G` y luego `P`, `C`, `R`, `I` o `D` para moverse; `N` nuevo proyecto; `⇧ D` modo compacto; `?` muestra todos.
+- **Modo compacto** para ver más información a la vez. Se recuerda en cada dispositivo.
+- Botones como teclas que se hunden, onda al pulsar, chispas al marcar una tarea y sonido de tecla opcional (`⇧ S`). Respeta «reducir movimiento».
+
 ## 1.3.0 — 2026-12-11
 
 - **Crear con IA:** cuentas qué necesitas (y tus pasos), la app te da la instrucción, pegas la respuesta de la IA, la revisas y se guarda como procedimiento «Propuesto». Funciona con Claude o cualquier otra IA, sin claves.

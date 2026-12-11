@@ -37,9 +37,10 @@
         el('a', { class: 'btn primary', href: '#/crear', id: 'start-ai' }, 'Crear con IA')),
       el('h2', null, 'Tus proyectos'),
       projects.length
-        ? el('ul', { class: 'grid' }, projects.map((p) => el('li', { class: 'card' },
-          el('span', { class: `tag ${p.status}` }, model.PROJECT_STATUS[p.status]),
+        ? el('ul', { class: 'grid' }, projects.map((p) => el('li', { class: 'card proj', style: `--lc:${ui.line(p).color}` },
+          el('div', { class: 'row' }, ui.chip(p), el('span', { class: `tag ${p.status}` }, model.PROJECT_STATUS[p.status])),
           el('h3', null, el('a', { href: `#/p/${p.id}` }, p.name)),
+          p.stages.length ? ui.metro(p, null, true) : null,
           bar(model.progress(p)),
           el('p', { class: 'muted' }, `Sigue: ${model.nextStep(p).text}`))))
         : empty('Aún no tienes proyectos. Crea el primero abajo o mira un ejemplo.', button('Ver un ejemplo', () => app.addExample())),

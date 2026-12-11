@@ -193,11 +193,16 @@
     const names = Object.fromEntries(store.db.projects.map((x) => [x.id, x.name]));
     return [
       el('h1', { class: 'sr' }, p.name),
+      el('p', { class: 'kicker' }, ui.chip(p), `Línea ${ui.line(p).n} · ${model.PROJECT_STATUS[p.status]}`),
       select('Cambiar de proyecto', p.id, names, (id) => { location.hash = `#/p/${id}/${current}`; }, { id: 'switch' }),
       el('div', { class: 'row title' },
         field('Nombre del proyecto', p.name, set(app, p, p, 'name'), { id: 'p-name', hideLabel: true, max: 120 }),
         select('Estado del proyecto', p.status, model.PROJECT_STATUS, (v) => { p.status = v; app.change(p, 'p-status'); }, { id: 'p-status', hideLabel: true }),
         button('Borrar proyecto', () => app.removeProject(p), { icon: 'trash', only: true, cls: 'danger' })),
+      p.stages.length ? ui.metro(p, (s) => {
+        const go = () => { const f = document.getElementById(`sn-${s.id}`); if (f) { f.focus({ preventScroll: true }); f.closest('.stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+        if (current === 'fases') go(); else { location.hash = `#/p/${p.id}/fases`; setTimeout(go, 80); }
+      }) : null,
       el('p', { class: 'next' }, el('strong', null, 'Siguiente paso: '), el('a', { id: 'next-step', href: `#/p/${p.id}/${next.tab}` }, next.text)),
       el('nav', { class: 'tabs', 'aria-label': 'Secciones del proyecto' }, TABS.map(([id, label]) =>
         el('a', { href: `#/p/${p.id}/${id}`, 'aria-current': id === current ? 'page' : false }, label))),

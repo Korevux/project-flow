@@ -2,7 +2,7 @@
 (function (PF) {
   'use strict';
   const { el, button, toast } = PF.ui;
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
   let installEvent = null;
   let askedUpdate = false;
 

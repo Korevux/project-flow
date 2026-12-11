@@ -23,6 +23,8 @@ Hay ideas, herramientas y conocimientos, pero cuesta organizar el trabajo, recor
 8. **Instrucciones IA:** diez tipos de texto listos para pegar en tu asistente, con el contexto del proyecto.
 9. **Resumen:** descarga o copia todo el proyecto en Markdown.
 
+**Con teclado:** `Ctrl K` (o `⌘ K`) abre la paleta para ir a cualquier sitio o abrir un proyecto escribiendo parte del nombre. `G` y luego `P`, `C`, `R`, `I` o `D` cambia de sección, `N` crea un proyecto, `Shift D` activa el modo compacto, `Shift S` el sonido de teclas y `?` muestra todos los atajos.
+
 Los estados de validación son lo que tú declaras; la aplicación no ejecuta ni comprueba procedimientos.
 
 ## Ejecutar en tu equipo
