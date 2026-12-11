@@ -68,6 +68,24 @@
     ];
   }
 
+  function installCard() {
+    const pwa = PF.pwa;
+    const note = el('p', { class: 'muted', id: 'persist-status' }, 'Comprobando…');
+    pwa.persistStatus().then((t) => { note.textContent = t; });
+    const how = pwa.standalone() ? el('p', null, 'Ya estás usando Project Flow como app.')
+      : pwa.canInstall() ? button('Instalar Project Flow', () => pwa.install(), { cls: 'primary', icon: 'download' })
+        : pwa.isIOS() ? el('p', null, 'En iPhone o iPad: pulsa el botón Compartir de Safari y elige «Añadir a pantalla de inicio».')
+          : el('p', null, 'Busca «Instalar app» o «Añadir a pantalla de inicio» en el menú de tu navegador.');
+    return el('div', { class: 'card' }, el('h2', null, 'Instalar y proteger tus datos'),
+      el('p', { class: 'muted' }, 'Instalada se abre como una app, con su icono, y funciona sin conexión.'),
+      how, note,
+      button('Proteger mis datos', async () => {
+        const ok = await pwa.protect();
+        note.textContent = await pwa.persistStatus();
+        ui.toast(ok ? 'Datos protegidos' : 'El navegador no lo concedió: instala la app o usa la copia de seguridad.');
+      }));
+  }
+
   function data(app) {
     return [
       el('h1', null, 'Tus datos'),
@@ -75,6 +93,7 @@
       el('div', { class: 'card' }, el('h2', null, 'Respaldo completo'),
         el('p', { class: 'muted' }, `Proyectos: ${store.db.projects.length} · Procedimientos: ${store.db.procedures.length}`),
         button('Descargar respaldo (JSON)', () => ui.download(`project-flow-${model.today()}.json`, io.backupFile(store.db), 'application/json'), { icon: 'download', cls: 'primary' })),
+      installCard(),
       el('div', { class: 'card' }, el('h2', null, 'Importar'),
         el('label', { for: 'import' }, 'Archivo JSON de Project Flow (respaldo, proyecto o procedimiento)'),
         el('input', { type: 'file', id: 'import', accept: '.json,application/json', onchange: (e) => app.importFile(e.target) })),

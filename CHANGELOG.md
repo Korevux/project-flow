@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.2.0 — 2026-12-11
+
+- **App instalable (PWA):** se instala en el móvil o en el ordenador, con su icono, y se abre sin conexión después de la primera visita.
+- Aviso de «versión nueva» con botón para actualizar.
+- Botón «Instalar app» y, en Datos, instrucciones para iPhone y iPad.
+- «Proteger mis datos»: pide al navegador que no los borre para liberar espacio.
+- Indicador de versión y de falta de conexión en el pie.
+
 ## 1.1.1 — 2026-12-11
 
 - **Apariencia elegible:** crema (claro), carbón (oscuro) o automática, según el sistema. Se recuerda en cada dispositivo.

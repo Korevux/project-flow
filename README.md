@@ -31,6 +31,14 @@ Si prefieres un servidor local: `python3 -m http.server 8000` y entra en `http:/
 
 Los datos van unidos a la dirección: lo creado abriendo el archivo no aparece en `localhost` ni en la web publicada. Para moverlo, usa un respaldo.
 
+## Instalarla como app
+
+Abierta desde internet, Project Flow se puede instalar y usar sin conexión:
+- **Android y ordenador (Chrome o Edge):** botón **Instalar app** de la cabecera.
+- **iPhone y iPad:** en Safari, botón Compartir → **Añadir a pantalla de inicio**.
+
+En **Datos → Proteger mis datos** puedes pedir al navegador que no los borre. Desde `file://` no se instala ni funciona sin conexión, pero la app sí abre.
+
 ## Respaldos
 
 Tus datos viven en el `localStorage` del navegador, **sin cifrar**. Si borras los datos de navegación, usas modo privado o cambias de equipo, se pierden.

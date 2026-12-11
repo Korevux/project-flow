@@ -40,6 +40,11 @@ a[aria-current="page"] { color: var(--text) !important; border-bottom-color: var
 main { max-width: 62rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
 main:focus { outline: none; }
 footer { max-width: 62rem; margin: 0 auto; padding: 1rem 1rem 4rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); }
+footer p { margin: .25rem 0; }
+.update { display: flex; align-items: center; justify-content: center; gap: .75rem; flex-wrap: wrap; }
+.update .btn { background: var(--on-orange); color: var(--orange); border-color: var(--on-orange); }
+.top .btn { color: var(--header-text); border-color: var(--header-muted); }
+[hidden] { display: none !important; }
 .lead { color: var(--muted); max-width: 40rem; font-size: 1.05rem; }
 .muted { color: var(--muted); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: .85rem; padding: 1.25rem; margin: 1rem 0; }
