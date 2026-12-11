@@ -5,6 +5,7 @@
   const main = document.getElementById('main');
   let timer = null;
   let rendered = false;
+  let creating = false; // evita crear dos veces con un doble clic
 
   function warn(text) {
     const box = document.getElementById('warning');
@@ -43,6 +44,7 @@
     const [section, id, tab] = route();
     const keep = focusId || document.activeElement.id;
     const y = window.scrollY;
+    creating = false;
     main.replaceChildren(...screen(section, id, tab).filter(Boolean));
     const title = main.querySelector('h1')?.textContent || main.querySelector('#p-name, #pc-name')?.value;
     document.title = title ? `${title} · Project Flow` : 'Project Flow';
@@ -63,6 +65,7 @@
     /* Guarda con una pequeña espera, sin redibujar para no perder el cursor. */
     touch(p) {
       p.updatedAt = model.now();
+      store.touched(p);
       later();
       const link = document.getElementById('next-step');
       if (link) {
@@ -73,11 +76,15 @@
     },
     change(p, focusId) {
       p.updatedAt = model.now();
+      store.touched(p);
       persist();
       render(focusId);
     },
     addProject(p) {
+      if (creating) return;
+      creating = true;
       store.db.projects.push(p);
+      store.touched(p);
       persist();
       location.hash = `#/p/${p.id}/ficha`;
     },
@@ -99,17 +106,22 @@
     removeProject(p) {
       if (!confirm(`¿Borrar «${p.name}» con sus fases, decisiones y aprendizajes? Sus procedimientos se conservan. No se puede deshacer.`)) return;
       store.db.projects = store.db.projects.filter((x) => x !== p);
+      store.removed('projects', p.id);
       persist();
       location.hash = '#/';
     },
     addProcedure(p) {
+      if (creating) return;
+      creating = true;
       store.db.procedures.push(p);
+      store.touched(p);
       persist();
       location.hash = `#/procedimientos/${p.id}`;
     },
     removeProcedure(p) {
       if (!confirm(`¿Borrar el procedimiento «${p.name}»? No se puede deshacer.`)) return;
       store.db.procedures = store.db.procedures.filter((x) => x !== p);
+      store.removed('procedures', p.id);
       persist();
       location.hash = '#/procedimientos';
     },
@@ -125,6 +137,7 @@
           return;
         }
         const added = io.applyImport(store.db, incoming, replace);
+        store.touchAll();
         if (persist()) ui.toast(`Importado: ${added.projects} proyecto(s), ${added.procedures} procedimiento(s)`);
         render();
       } catch (e) { ui.toast(e.message); }
@@ -132,7 +145,7 @@
     },
     wipe() {
       if (!confirm('¿Borrar TODOS los proyectos y procedimientos de este navegador? Descarga antes un respaldo.')) return;
-      store.db = model.emptyDb();
+      store.reset();
       store.locked = false;
       if (persist()) ui.toast('Datos borrados');
       render();
@@ -146,12 +159,13 @@
   });
   document.querySelector('.skip').addEventListener('click', (e) => { e.preventDefault(); main.focus(); });
   window.addEventListener('pagehide', () => { if (timer) persist(); });
-  /* Otra pestaña guardó: se recarga para no pisar sus cambios. */
+  /* Otra pestaña guardó: se mezcla con lo tuyo, elemento por elemento. */
   window.addEventListener('storage', (e) => {
     if (e.key !== store.KEY && e.key !== null) return;
-    clearTimeout(timer);
-    timer = null;
-    store.load();
+    if (!store.sync()) return;
+    if (store.conflict) { store.conflict = false; ui.toast('Otra pestaña cambió lo mismo que tú: se guardó tu versión.'); }
+    if (timer) persist();
+    warn(store.problem);
     render();
   });
 

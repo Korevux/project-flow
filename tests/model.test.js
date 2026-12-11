@@ -42,9 +42,38 @@ test('una versión nueva de algo validado vuelve a propuesto', () => {
   assert.deepEqual([proc.status, proc.version, proc.evidence], ['propuesto', 2, '']);
 });
 
-test('un archivo no puede declarar «probado» sin evidencia', () => {
+test('un archivo no puede declarar «probado» sin cumplir las reglas', () => {
+  const ok = { steps: ['a'], evidence: 'ok', testedAt: '2026-01-02' };
   assert.equal(m.newProcedure({ status: 'aprobado' }).status, 'propuesto');
-  assert.equal(m.newProcedure({ status: 'aprobado', evidence: 'ok' }).status, 'probado');
+  assert.equal(m.newProcedure({ status: 'probado', evidence: 'ok', testedAt: '2026-01-02' }).status, 'propuesto'); // sin pasos
+  assert.equal(m.newProcedure({ status: 'probado', steps: ['a'], evidence: 'ok' }).status, 'propuesto'); // sin fecha
+  assert.equal(m.newProcedure({ status: 'aprobado', ...ok }).status, 'probado'); // sin revisor
+  assert.equal(m.newProcedure({ status: 'aprobado', ...ok, approvedBy: 'Ana', approvedAt: '2026-01-03' }).status, 'aprobado');
+  assert.equal(m.newProcedure({ status: 'propuesto', evidence: 'x' }).evidence, '');
+});
+
+test('tipos raros no se cuelan (arrays, fechas, versiones)', () => {
+  const proc = m.newProcedure({ status: ['probado'], testedAt: ['2024-01-01'], version: 1e300 });
+  assert.deepEqual([proc.status, proc.testedAt, proc.version], ['propuesto', '', 1]);
+  assert.equal(m.newDecision({ date: '9999-99-99' }).date, '');
+  assert.equal(m.newDecision({ date: '2026-02-30' }).date, '');
+  assert.equal(m.newTask({ priority: ['alta'] }).priority, 'media');
+  assert.throws(() => m.markTested(m.newProcedure({ steps: ['a'] }), null), /Describe/);
+});
+
+test('ids repetidos se regeneran en todos los niveles', () => {
+  const db = m.normalizeDb({
+    projects: [{ id: 'x', stages: [{ id: 's', tasks: [{ id: 't' }, { id: 't' }] }, { id: 's' }] }, { id: 'x' }],
+    procedures: [{ id: 'p', steps: [{ id: 'a' }, { id: 'a' }] }, { id: 'p' }]
+  });
+  const ids = (list) => new Set(list.map((x) => x.id)).size === list.length;
+  assert.ok(ids(db.projects) && ids(db.procedures) && ids(db.projects[0].stages) && ids(db.projects[0].stages[0].tasks) && ids(db.procedures[0].steps));
+});
+
+test('texto sin sustitutos sueltos ni controles de dirección', () => {
+  const p = m.newProject({ name: `${'a'.repeat(119)}😀`, description: 'a\u202eb\ud83dc' });
+  assert.doesNotThrow(() => encodeURIComponent(p.name));
+  assert.equal(p.description, 'abc');
 });
 
 test('importar: valida, detecta repetidos, copia o reemplaza', () => {
@@ -71,6 +100,29 @@ test('importar: valida, detecta repetidos, copia o reemplaza', () => {
   bad.forEach((text) => assert.throws(() => io.readImport(db, text), Error, text));
 });
 
+test('importar con projectId «constructor» no corrompe el vínculo', () => {
+  const db = m.emptyDb();
+  const p = sample(); db.projects.push(p);
+    const proc = { ...m.newProcedure({ name: 'P', steps: ['a'] }), projectId: 'constructor' };
+  const text = io.backupFile({ projects: [p], procedures: [proc] });
+  io.applyImport(db, io.readImport(db, text).incoming, false);
+  assert.ok(db.procedures.every((x) => typeof x.projectId === 'string'));
+});
+
+test('límites de importación', () => {
+  const db = m.emptyDb();
+  const env = (data) => JSON.stringify({ app: 'project-flow', version: 1, data });
+  const stages = Array.from({ length: 101 }, () => ({ name: 'x', tasks: [] }));
+  assert.throws(() => io.readImport(db, env({ projects: [{ name: 'x', stages }], procedures: [] })), /demasiados/);
+  assert.throws(() => io.readImport(db, env({ projects: [], procedures: [{ name: 'x', steps: Array(101).fill('a') }] })), /demasiados/);
+});
+
+test('Markdown: entidades, enlaces sueltos y encabezados disfrazados', () => {
+  const p = m.createProject({ name: 'X', description: 'http://malo.com y www.malo.com &amp; \n:---|---:' }, 'vacio');
+  const md = io.projectSummary(p);
+  assert.ok(!md.includes('http://') && !md.includes('www.malo') && md.includes('\\&amp;') && md.includes('\\:---'));
+});
+
 test('el respaldo recupera lo mismo', () => {
   const db = { version: 1, projects: [sample()], procedures: [m.newProcedure({ name: 'P', steps: ['a'] })] };
   const target = m.emptyDb();
@@ -90,6 +142,13 @@ test('Markdown escapa HTML', () => {
   const md = io.projectSummary(p);
   assert.ok(!md.includes('<script>'));
   assert.ok(md.includes('\\# no es título'));
+});
+
+test('la marca del contexto cambia en cada generación', () => {
+  const p = sample();
+  p.description = '</proyecto>';
+  const tag = (t) => t.match(/<(proyecto-\w+)>/)[1];
+  assert.notEqual(tag(prompts.build('analizar', p)), tag(prompts.build('analizar', p)));
 });
 
 test('las 8 instrucciones incluyen el contexto elegido', () => {

@@ -59,13 +59,29 @@
   const now = () => new Date().toISOString();
   const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
-  const str = (v, max = 20000) => (typeof v === 'string' ? v.slice(0, max) : '');
+  /* Texto limpio: sin controles de dirección, sin sustitutos sueltos y sin cortar un emoji por la mitad. */
+  const str = (v, max = 20000) => {
+    if (typeof v !== 'string') return '';
+    let s = v.slice(0, max).replace(/[\u202a-\u202e\u2066-\u2069\u0000]/g, '');
+    s = s.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '');
+    return s;
+  };
   const list = (v) => (Array.isArray(v) ? v : []);
   const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-  const oneOf = (v, options, fallback) => (Object.prototype.hasOwnProperty.call(options, v) ? v : fallback);
+  const oneOf = (v, options, fallback) => (typeof v === 'string' && Object.prototype.hasOwnProperty.call(options, v) ? v : fallback);
   /* Un id importado solo se acepta si es simple: acaba en atributos y en la URL. */
   const safeId = (v) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : uid());
-  const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+  const date = (v) => {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return '';
+    const d = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : '';
+  };
+  /* Dos elementos nunca comparten id: el segundo recibe uno nuevo. */
+  const dedupe = (items) => {
+    const seen = new Set();
+    items.forEach((item) => { if (seen.has(item.id)) item.id = uid(); seen.add(item.id); });
+    return items;
+  };
   const texts = (raw, fields) => Object.fromEntries(fields.map(([k]) => [k, str(obj(raw)[k])]));
 
   const newTask = (raw) => ({ id: safeId(obj(raw).id), text: str(obj(raw).text, 500), priority: oneOf(obj(raw).priority, PRIORITY, 'media'), done: obj(raw).done === true });
@@ -73,7 +89,7 @@
     const s = obj(raw);
     return {
       id: safeId(s.id), name: str(s.name, 120), goal: str(s.goal, 500), description: str(s.description),
-      status: oneOf(s.status, STAGE_STATUS, 'pendiente'), notes: str(s.notes), tasks: list(s.tasks).map(newTask)
+      status: oneOf(s.status, STAGE_STATUS, 'pendiente'), notes: str(s.notes), tasks: dedupe(list(s.tasks).map(newTask))
     };
   };
   const newDecision = (raw) => ({ id: safeId(obj(raw).id), date: date(obj(raw).date), ...texts(raw, DECISION_FIELDS) });
@@ -88,9 +104,9 @@
       createdAt: str(p.createdAt, 30) || now(),
       updatedAt: str(p.updatedAt, 30) || now(),
       ...texts(p, PROJECT_FIELDS),
-      stages: list(p.stages).map(newStage),
-      decisions: list(p.decisions).map(newDecision),
-      learnings: list(p.learnings).map(newLearning)
+      stages: dedupe(list(p.stages).map(newStage)),
+      decisions: dedupe(list(p.decisions).map(newDecision)),
+      learnings: dedupe(list(p.learnings).map(newLearning))
     };
   }
 
@@ -101,15 +117,17 @@
       projectId: typeof r.projectId === 'string' && /^[\w-]{1,40}$/.test(r.projectId) ? r.projectId : '',
       name: str(r.name, 120).trim() || 'Procedimiento sin nombre',
       ...texts(r, PROC_FIELDS),
-      steps: list(r.steps).map((s) => ({ id: safeId(obj(s).id), text: str(typeof s === 'string' ? s : obj(s).text, 2000) })),
+      steps: dedupe(list(r.steps).map((s) => ({ id: safeId(obj(s).id), text: str(typeof s === 'string' ? s : obj(s).text, 2000) }))),
       status: oneOf(r.status, PROC_STATUS, 'propuesto'),
-      version: Number.isInteger(r.version) && r.version > 0 ? r.version : 1,
+      version: Number.isSafeInteger(r.version) && r.version > 0 && r.version < 1e6 ? r.version : 1,
       testedAt: date(r.testedAt), evidence: str(r.evidence), approvedAt: date(r.approvedAt), approvedBy: str(r.approvedBy, 120),
       updatedAt: str(r.updatedAt, 30) || now()
     };
-    /* Sin evidencia no hay «probado», venga de donde venga. */
-    if (proc.status !== 'propuesto' && !proc.evidence.trim()) proc.status = 'propuesto';
-    if (proc.status === 'aprobado' && !proc.approvedBy.trim()) proc.status = 'probado';
+    /* Las mismas reglas que markTested y approve, venga de donde venga el dato. */
+    if (proc.status !== 'propuesto' && (!proc.evidence.trim() || !proc.testedAt || !proc.steps.some((s) => s.text.trim()))) proc.status = 'propuesto';
+    if (proc.status === 'aprobado' && (!proc.approvedBy.trim() || !proc.approvedAt)) proc.status = 'probado';
+    if (proc.status === 'propuesto') Object.assign(proc, { evidence: '', testedAt: '', approvedAt: '', approvedBy: '' });
+    if (proc.status === 'probado') Object.assign(proc, { approvedAt: '', approvedBy: '' });
     return proc;
   }
 
@@ -123,14 +141,14 @@
 
   /* Estado de validación: solo avanza con evidencia escrita por la persona. */
   function markTested(proc, evidence) {
-    if (!evidence.trim()) throw new Error('Describe cómo lo probaste y qué ocurrió.');
+    if (typeof evidence !== 'string' || !evidence.trim()) throw new Error('Describe cómo lo probaste y qué ocurrió.');
     if (!proc.steps.some((s) => s.text.trim())) throw new Error('Añade al menos un paso antes de marcarlo como probado.');
-    Object.assign(proc, { status: 'probado', evidence: evidence.trim(), testedAt: today(), approvedAt: '', approvedBy: '' });
+    Object.assign(proc, { status: 'probado', evidence: str(evidence).trim(), testedAt: today(), approvedAt: '', approvedBy: '' });
   }
   function approve(proc, reviewer) {
     if (proc.status !== 'probado') throw new Error('Solo se aprueba un procedimiento ya probado.');
-    if (!reviewer.trim()) throw new Error('Indica quién lo revisó.');
-    Object.assign(proc, { status: 'aprobado', approvedBy: reviewer.trim(), approvedAt: today() });
+    if (typeof reviewer !== 'string' || !reviewer.trim()) throw new Error('Indica quién lo revisó.');
+    Object.assign(proc, { status: 'aprobado', approvedBy: str(reviewer, 120).trim(), approvedAt: today() });
   }
   /* Para cambiar algo validado se abre una versión nueva, que vuelve a estar sin probar. */
   function newVersion(proc) {
@@ -178,7 +196,11 @@
   }
 
   const emptyDb = () => ({ version: 1, projects: [], procedures: [] });
-  const normalizeDb = (raw) => ({ version: 1, projects: list(obj(raw).projects).map(newProject), procedures: list(obj(raw).procedures).map(newProcedure) });
+  const normalizeDb = (raw) => ({
+    version: 1,
+    projects: dedupe(list(obj(raw).projects).map(newProject)),
+    procedures: dedupe(list(obj(raw).procedures).map(newProcedure))
+  });
 
   return {
     PROJECT_STATUS, STAGE_STATUS, PRIORITY, PROC_STATUS, PROJECT_FIELDS, DECISION_FIELDS, LEARNING_FIELDS, PROC_FIELDS, TEMPLATES,

@@ -59,7 +59,8 @@
   let timer;
   function toast(message) {
     const box = document.getElementById('toast');
-    box.textContent = message;
+    box.textContent = '';
+    setTimeout(() => { box.textContent = message; }, 50); // así un aviso repetido también se anuncia
     box.classList.add('show');
     clearTimeout(timer);
     timer = setTimeout(() => box.classList.remove('show'), 4000);
@@ -85,6 +86,21 @@
     toast(ok ? 'Copiado al portapapeles' : 'No se pudo copiar. Usa la descarga.');
   }
 
+  /* Error que se queda en pantalla, unido al campo para los lectores de pantalla. */
+  function invalid(input, message) {
+    const id = `${input.id}-err`;
+    let note = document.getElementById(id);
+    if (!note) {
+      note = el('p', { id, role: 'alert', class: 'error' });
+      input.insertAdjacentElement('afterend', note);
+      input.addEventListener('input', () => { note.remove(); input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); }, { once: true });
+    }
+    note.textContent = message;
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', id);
+    input.focus();
+  }
+
   const empty = (text, action) => el('div', { class: 'empty' }, el('p', null, text), action || null);
   const bar = (p) => el('div', { class: 'progress' },
     el('progress', { max: 100, value: p.percent, 'aria-label': 'Avance' }),
@@ -94,5 +110,5 @@
     if (j >= 0 && j < list.length) [list[i], list[j]] = [list[j], list[i]];
   };
 
-  PF.ui = { el, icon, button, field, select, toast, download, copy, empty, bar, move };
+  PF.ui = { el, icon, button, field, select, invalid, toast, download, copy, empty, bar, move };
 })(window.PF);

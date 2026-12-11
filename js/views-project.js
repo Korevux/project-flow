@@ -12,11 +12,11 @@
       field(label, p[key], set(app, p, p, key), { id: `p-${key}`, multiline: true, rows: 3, placeholder: hint })))];
   }
 
-  function taskRow(app, p, s, t) {
+  function taskRow(app, p, s, t, i, k) {
     return el('li', { class: `task${t.done ? ' done' : ''}` },
       el('input', { type: 'checkbox', id: `c-${t.id}`, checked: t.done, 'aria-label': `Completada: ${t.text}`, onchange: (e) => { t.done = e.target.checked; app.change(p, `c-${t.id}`); } }),
-      field('Tarea', t.text, set(app, p, t, 'text'), { id: `t-${t.id}`, hideLabel: true }),
-      select('Prioridad', t.priority, model.PRIORITY, (v) => { t.priority = v; app.change(p, `pr-${t.id}`); }, { id: `pr-${t.id}`, hideLabel: true }),
+      field(`Tarea ${k + 1} de la fase ${i + 1}`, t.text, set(app, p, t, 'text'), { id: `t-${t.id}`, hideLabel: true }),
+      select(`Prioridad de la tarea ${k + 1} de la fase ${i + 1}`, t.priority, model.PRIORITY, (v) => { t.priority = v; app.change(p, `pr-${t.id}`); }, { id: `pr-${t.id}`, hideLabel: true }),
       button(`Borrar tarea: ${t.text}`, () => {
         if (!confirm(`¿Borrar la tarea «${t.text}»?`)) return;
         s.tasks.splice(s.tasks.indexOf(t), 1);
@@ -28,27 +28,27 @@
     let text = '';
     const addTask = (e) => {
       e.preventDefault();
-      if (!text.trim()) { ui.toast('Escribe la tarea'); return; }
+      if (!text.trim()) { ui.invalid(document.getElementById(`add-${s.id}`), 'Escribe la tarea antes de añadirla.'); return; }
       s.tasks.push(model.newTask({ text: text.trim() }));
       app.change(p, `add-${s.id}`);
     };
     return el('section', { class: `card stage ${s.status}`, 'aria-label': `Fase ${i + 1}` },
       el('div', { class: 'row head' },
         el('span', { class: 'badge' }, String(i + 1)),
-        field('Nombre de la fase', s.name, set(app, p, s, 'name'), { id: `sn-${s.id}`, hideLabel: true, placeholder: 'Nombre de la fase', max: 120 }),
-        select('Estado de la fase', s.status, model.STAGE_STATUS, (v) => { s.status = v; app.change(p, `ss-${s.id}`); }, { id: `ss-${s.id}`, hideLabel: true }),
-        button('Subir fase', () => { ui.move(p.stages, i, -1); app.change(p); }, { icon: 'up', only: true, disabled: i === 0 }),
-        button('Bajar fase', () => { ui.move(p.stages, i, 1); app.change(p); }, { icon: 'down', only: true, disabled: i === p.stages.length - 1 }),
-        button('Borrar fase', () => {
+        field(`Nombre de la fase ${i + 1}`, s.name, set(app, p, s, 'name'), { id: `sn-${s.id}`, hideLabel: true, placeholder: 'Nombre de la fase', max: 120 }),
+        select(`Estado de la fase ${i + 1}`, s.status, model.STAGE_STATUS, (v) => { s.status = v; app.change(p, `ss-${s.id}`); }, { id: `ss-${s.id}`, hideLabel: true }),
+        button(`Subir fase ${i + 1}`, () => { ui.move(p.stages, i, -1); app.change(p, i - 1 === 0 ? `down-${s.id}` : `up-${s.id}`); }, { id: `up-${s.id}`, icon: 'up', only: true, disabled: i === 0 }),
+        button(`Bajar fase ${i + 1}`, () => { ui.move(p.stages, i, 1); app.change(p, i + 1 === p.stages.length - 1 ? `up-${s.id}` : `down-${s.id}`); }, { id: `down-${s.id}`, icon: 'down', only: true, disabled: i === p.stages.length - 1 }),
+        button(`Borrar fase ${i + 1}`, () => {
           if (!confirm(`¿Borrar la fase «${s.name || i + 1}» y sus ${s.tasks.length} tareas?`)) return;
           p.stages.splice(i, 1);
-          app.change(p, 'add-stage');
+          app.change(p, 'add.stage');
         }, { icon: 'trash', only: true })),
       field('Objetivo', s.goal, set(app, p, s, 'goal'), { id: `sg-${s.id}`, placeholder: '¿Qué queda listo al terminar?' }),
       el('details', { open: Boolean(s.description || s.notes) }, el('summary', null, 'Descripción y observaciones'),
         field('Descripción', s.description, set(app, p, s, 'description'), { id: `sd-${s.id}`, multiline: true, rows: 2 }),
         field('Observaciones', s.notes, set(app, p, s, 'notes'), { id: `so-${s.id}`, multiline: true, rows: 2 })),
-      el('ul', { class: 'tasks' }, s.tasks.map((t) => taskRow(app, p, s, t))),
+      el('ul', { class: 'tasks' }, s.tasks.map((t, k) => taskRow(app, p, s, t, i, k))),
       el('form', { class: 'row', onsubmit: addTask },
         field('Nueva tarea', '', (v) => { text = v; }, { id: `add-${s.id}`, hideLabel: true, placeholder: 'Nueva tarea' }),
         button('Añadir', null, { icon: 'plus' })));
@@ -64,7 +64,7 @@
         const stage = model.newStage({});
         p.stages.push(stage);
         app.change(p, `sn-${stage.id}`);
-      }, { icon: 'plus', cls: 'primary', id: 'add-stage' })),
+      }, { icon: 'plus', cls: 'primary', id: 'add.stage' })),
       store.db.procedures.length ? el('div', { class: 'card row' },
         select('Añadir un procedimiento como fase', '', procs, (v) => { chosen = v; }, { id: 'use-proc' }),
         button('Añadir como fase', () => {
@@ -157,6 +157,7 @@
     const next = model.nextStep(p);
     const names = Object.fromEntries(store.db.projects.map((x) => [x.id, x.name]));
     return [
+      el('h1', { class: 'sr' }, p.name),
       select('Cambiar de proyecto', p.id, names, (id) => { location.hash = `#/p/${id}/${current}`; }, { id: 'switch' }),
       el('div', { class: 'row title' },
         field('Nombre del proyecto', p.name, set(app, p, p, 'name'), { id: 'p-name', hideLabel: true, max: 120 }),

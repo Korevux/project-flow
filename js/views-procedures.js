@@ -48,6 +48,7 @@
       aprobado: () => el('div', null, el('p', null, `Probado el ${p.testedAt}: ${p.evidence}`), el('p', null, `Aprobado por ${p.approvedBy} el ${p.approvedAt}.`))
     };
     return [
+      el('h1', { class: 'sr' }, `Procedimiento: ${p.name}`),
       el('p', null, el('a', { href: '#/procedimientos' }, '← Todos los procedimientos')),
       el('div', { class: 'row title' }, content(field('Nombre del procedimiento', p.name, edit(p, 'name'), { id: 'pc-name', hideLabel: true, max: 120 })), badge(p)),
       locked ? el('div', { class: 'next row' },
@@ -61,8 +62,8 @@
       content(el('div', { class: 'card' }, el('h2', null, 'Pasos ordenados'),
         el('ol', { class: 'steps' }, p.steps.map((s, i) => el('li', { class: 'row' },
           field(`Paso ${i + 1}`, s.text, edit(s, 'text'), { id: `st-${s.id}`, multiline: true, rows: 2, hideLabel: true, max: 2000 }),
-          button(`Subir paso ${i + 1}`, () => { ui.move(p.steps, i, -1); restructure(); }, { icon: 'up', only: true, disabled: i === 0 }),
-          button(`Bajar paso ${i + 1}`, () => { ui.move(p.steps, i, 1); restructure(); }, { icon: 'down', only: true, disabled: i === p.steps.length - 1 }),
+          button(`Subir paso ${i + 1}`, () => { ui.move(p.steps, i, -1); restructure(i - 1 === 0 ? `down-${s.id}` : `up-${s.id}`); }, { id: `up-${s.id}`, icon: 'up', only: true, disabled: i === 0 }),
+          button(`Bajar paso ${i + 1}`, () => { ui.move(p.steps, i, 1); restructure(i + 1 === p.steps.length - 1 ? `up-${s.id}` : `down-${s.id}`); }, { id: `down-${s.id}`, icon: 'down', only: true, disabled: i === p.steps.length - 1 }),
           button(`Borrar paso ${i + 1}`, () => {
             if (!confirm(`¿Borrar el paso ${i + 1}?`)) return;
             p.steps.splice(i, 1);

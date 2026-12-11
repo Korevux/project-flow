@@ -8,8 +8,8 @@
   const VERSION = 1;
 
   /* Escapa lo que Markdown o un visor HTML podrían interpretar. */
-  const esc = (v) => String(v).trim().replace(/[\\`*_[\]<>]/g, '\\$&').replace(/^(\s*)([#+\-|=~])/gm, '$1\\$2')
-    .replace(/^(\s*\d+)([.)])/gm, '$1\\$2');
+  const esc = (v) => String(v).trim().replace(/[\\`*_[\]<>&]/g, '\\$&').replace(/^(\s*)([#+\-|=~:])/gm, '$1\\$2')
+    .replace(/^(\s*\d+)([.)])/gm, '$1\\$2').replace(/\b(https?|ftp):\/\//gi, '$1\\://').replace(/\bwww\./gi, 'www\\.');
   const line = (v) => esc(String(v).replace(/\s+/g, ' '));
   const blocks = (out, source, fields, level) => fields.forEach(([key, label]) => {
     if (source[key].trim()) out.push('', `${'#'.repeat(level)} ${label}`, '', esc(source[key]));
@@ -57,6 +57,15 @@
   const backupFile = (db) => envelope('backup', { projects: db.projects, procedures: db.procedures });
   const procedureFile = (p) => envelope('procedure', { projects: [], procedures: [p] });
 
+  const LIMITS = { items: 500, stages: 100, tasks: 500, records: 1000, steps: 100 };
+  function tooBig(data) {
+    const over = (a, max) => Array.isArray(a) && a.length > max;
+    return over(data.projects, LIMITS.items) || over(data.procedures, LIMITS.items)
+      || data.projects.some((p) => over(p.stages, LIMITS.stages) || over(p.decisions, LIMITS.records) || over(p.learnings, LIMITS.records)
+        || (Array.isArray(p.stages) && p.stages.some((s) => over(m.obj(s).tasks, LIMITS.tasks))))
+      || data.procedures.some((p) => over(p.steps, LIMITS.steps));
+  }
+
   /* Valida antes de tocar nada. Devuelve lo que trae y cuántos ya existen. */
   function readImport(db, text) {
     let file;
@@ -68,25 +77,28 @@
       && data.projects.every((p) => typeof m.obj(p).name === 'string' && Array.isArray(m.obj(p).stages))
       && data.procedures.every((p) => typeof m.obj(p).name === 'string' && Array.isArray(m.obj(p).steps));
     if (!valid || !(data.projects.length + data.procedures.length)) throw new Error('El archivo está incompleto o vacío.');
+    if (tooBig(data)) throw new Error('El archivo trae demasiados elementos para esta aplicación.');
     const incoming = m.normalizeDb(data);
-    const repeated = (key) => incoming[key].filter((x) => db[key].some((y) => y.id === x.id)).length;
+    const repeated = (key) => { const ids = new Set(db[key].map((y) => y.id)); return incoming[key].filter((x) => ids.has(x.id)).length; };
     return { incoming, repeated: repeated('projects') + repeated('procedures') };
   }
 
   /* replace=true sustituye los de igual id; si no, entran como copias. */
   function applyImport(db, incoming, replace) {
-    const renamed = {};
-    ['projects', 'procedures'].forEach((key) => incoming[key].forEach((item) => {
-      const at = db[key].findIndex((x) => x.id === item.id);
-      if (at >= 0 && replace) { db[key][at] = item; return; }
-      if (at >= 0) {
-        const id = m.uid();
-        if (key === 'projects') renamed[item.id] = id;
-        item.id = id;
-      }
-      if (key === 'procedures' && renamed[item.projectId]) item.projectId = renamed[item.projectId];
-      db[key].push(item);
-    }));
+    const renamed = new Map();
+    ['projects', 'procedures'].forEach((key) => {
+      const index = new Map(db[key].map((x, i) => [x.id, i]));
+      incoming[key].forEach((item) => {
+        if (index.has(item.id)) {
+          if (replace) { db[key][index.get(item.id)] = item; return; }
+          const id = m.uid();
+          if (key === 'projects') renamed.set(item.id, id);
+          item.id = id;
+        }
+        if (key === 'procedures' && renamed.has(item.projectId)) item.projectId = renamed.get(item.projectId);
+        index.set(item.id, db[key].push(item) - 1);
+      });
+    });
     return { projects: incoming.projects.length, procedures: incoming.procedures.length };
   }
 

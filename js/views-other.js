@@ -11,7 +11,7 @@
     const form = el('form', {
       class: 'card', onsubmit: (e) => {
         e.preventDefault();
-        if (!data.name.trim()) { ui.toast('Ponle un nombre al proyecto'); document.getElementById('new-name').focus(); return; }
+        if (!data.name.trim()) { ui.invalid(document.getElementById('new-name'), 'Ponle un nombre al proyecto.'); return; }
         app.addProject(model.createProject(data, template));
       }
     },
