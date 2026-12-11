@@ -1,0 +1,86 @@
+/* Constructor de procedimientos. */
+(function (PF) {
+  'use strict';
+  const { model, io, store, ui } = PF;
+  const { el, button, field, empty } = ui;
+  const badge = (p) => el('span', { class: `tag ${p.status}`, id: 'proc-badge' }, `${model.PROC_STATUS[p.status]} · v${p.version}`);
+
+  function procedureList(app) {
+    const card = (p) => {
+      const origin = store.db.projects.find((x) => x.id === p.projectId);
+      return el('li', { class: 'card' }, badge(p), el('h3', null, el('a', { href: `#/procedimientos/${p.id}` }, p.name)),
+        el('p', { class: 'muted' }, p.goal || 'Sin objetivo todavía.'),
+        origin ? el('p', { class: 'muted' }, `Origen: ${origin.name}`) : null);
+    };
+    const groups = Object.entries(model.PROC_STATUS).map(([status, label]) => {
+      const items = store.db.procedures.filter((p) => p.status === status);
+      return items.length ? [el('h2', null, `${label} (${items.length})`), el('ul', { class: 'grid' }, items.map(card))] : null;
+    });
+    return [
+      el('h1', null, 'Procedimientos'),
+      el('p', { class: 'lead' }, 'Lo que sabes hacer, escrito para repetirlo. Empieza como propuesta; pasa a probado solo cuando anotas cómo lo probaste.'),
+      el('div', { class: 'actions' }, button('Nuevo procedimiento', () => app.addProcedure(model.newProcedure({ name: 'Nuevo procedimiento' })), { icon: 'plus', cls: 'primary' })),
+      ...(store.db.procedures.length ? groups.flat().filter(Boolean)
+        : [empty('Todavía no hay procedimientos. Créalo aquí o desde los aprendizajes de un proyecto.')])
+    ];
+  }
+
+  function procedure(app, p) {
+    const locked = p.status !== 'propuesto';
+    const edit = (target, key) => (v) => { target[key] = v; app.touch(p); };
+    const content = (...children) => el('fieldset', { disabled: locked }, children);
+    const area = ([key, label]) => field(label, p[key], edit(p, key), { id: `pc-${key}`, multiline: true, rows: 3 });
+    const restructure = (focus) => app.change(p, focus);
+    let evidence = '';
+    let reviewer = '';
+    const act = (fn, message) => (e) => {
+      e.preventDefault();
+      try { fn(); app.change(p); ui.toast(message); } catch (err) { ui.toast(err.message); }
+    };
+    const validation = {
+      propuesto: () => el('form', { onsubmit: act(() => model.markTested(p, evidence), 'Marcado como probado') },
+        field('¿Cómo lo probaste y qué ocurrió?', '', (v) => { evidence = v; }, { id: 'evidence', multiline: true }),
+        button('Marcar como probado', null)),
+      probado: () => el('form', { onsubmit: act(() => model.approve(p, reviewer), 'Procedimiento aprobado') },
+        el('p', null, `Probado el ${p.testedAt}: ${p.evidence}`),
+        field('Revisado por', '', (v) => { reviewer = v; }, { id: 'reviewer', max: 120 }),
+        button('Aprobar tras revisión', null)),
+      aprobado: () => el('div', null, el('p', null, `Probado el ${p.testedAt}: ${p.evidence}`), el('p', null, `Aprobado por ${p.approvedBy} el ${p.approvedAt}.`))
+    };
+    return [
+      el('p', null, el('a', { href: '#/procedimientos' }, '← Todos los procedimientos')),
+      el('div', { class: 'row title' }, content(field('Nombre del procedimiento', p.name, edit(p, 'name'), { id: 'pc-name', hideLabel: true, max: 120 })), badge(p)),
+      locked ? el('div', { class: 'next row' },
+        el('p', { class: 'grow' }, 'Esta versión está validada y protegida contra cambios.'),
+        button('Editar como nueva versión', () => {
+          if (!confirm(`Se creará la versión ${p.version + 1} como «Propuesto» y habrá que probarla de nuevo. ¿Continuar?`)) return;
+          model.newVersion(p);
+          app.change(p, 'pc-name');
+        })) : null,
+      content(el('div', { class: 'card' }, model.PROC_FIELDS.slice(0, 3).map(area))),
+      content(el('div', { class: 'card' }, el('h2', null, 'Pasos ordenados'),
+        el('ol', { class: 'steps' }, p.steps.map((s, i) => el('li', { class: 'row' },
+          field(`Paso ${i + 1}`, s.text, edit(s, 'text'), { id: `st-${s.id}`, multiline: true, rows: 2, hideLabel: true, max: 2000 }),
+          button(`Subir paso ${i + 1}`, () => { ui.move(p.steps, i, -1); restructure(); }, { icon: 'up', only: true, disabled: i === 0 }),
+          button(`Bajar paso ${i + 1}`, () => { ui.move(p.steps, i, 1); restructure(); }, { icon: 'down', only: true, disabled: i === p.steps.length - 1 }),
+          button(`Borrar paso ${i + 1}`, () => {
+            if (!confirm(`¿Borrar el paso ${i + 1}?`)) return;
+            p.steps.splice(i, 1);
+            restructure();
+          }, { icon: 'trash', only: true })))),
+        p.steps.length ? null : empty('Sin pasos todavía.'),
+        button('Añadir paso', () => { const id = model.uid(); p.steps.push({ id, text: '' }); restructure(`st-${id}`); }, { icon: 'plus' }))),
+      content(el('div', { class: 'card' }, model.PROC_FIELDS.slice(3).map(area))),
+      el('div', { class: 'card', id: 'validation' }, el('h2', null, 'Validación'),
+        el('p', { class: 'muted' }, 'Marcar «probado» o «aprobado» es una declaración tuya: la aplicación no ejecuta nada.'),
+        validation[p.status]()),
+      el('div', { class: 'actions' },
+        button('Descargar Markdown', () => ui.download(`${io.slug(p.name)}-v${p.version}.md`, io.procedureToMarkdown(p)), { icon: 'download', cls: 'primary' }),
+        button('Copiar', () => ui.copy(io.procedureToMarkdown(p)), { icon: 'copy' }),
+        button('Exportar (JSON)', () => ui.download(`${io.slug(p.name)}.json`, io.procedureFile(p), 'application/json'), { icon: 'download' }),
+        button('Borrar procedimiento', () => app.removeProcedure(p), { icon: 'trash', cls: 'danger' }))
+    ];
+  }
+
+  Object.assign(PF.views, { procedureList, procedure });
+})(window.PF);

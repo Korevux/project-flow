@@ -1,0 +1,10 @@
+tests
+wrangler.jsonc
+.git
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+.env*
+.dev.vars*
+*.md
