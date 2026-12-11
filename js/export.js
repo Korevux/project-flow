@@ -47,6 +47,14 @@
         fields.forEach(([k, label]) => { if (item[k].trim()) out.push('', `**${label}:** ${esc(item[k])}`); });
       });
     });
+    if (p.runs.length) {
+      out.push('', '## Procedimientos aplicados');
+      p.runs.forEach((r) => {
+        const pr = m.runProgress(r);
+        out.push('', `### ${line(r.name)} (versión ${r.version}, ${m.PROC_STATUS[r.status]}): ${pr.done} de ${pr.total} pasos`, '',
+          ...r.steps.map((s) => `- [${s.done ? 'x' : ' '}] ${line(s.text)}`));
+      });
+    }
     const mine = procedures.filter((x) => x.projectId === p.id);
     if (mine.length) out.push('', '## Procedimientos', '', ...mine.map((x) => `- ${line(x.name)}: ${m.PROC_STATUS[x.status]}, versión ${x.version}`));
     return out.join('\n') + '\n';
@@ -61,7 +69,8 @@
   function tooBig(data) {
     const over = (a, max) => Array.isArray(a) && a.length > max;
     return over(data.projects, LIMITS.items) || over(data.procedures, LIMITS.items)
-      || data.projects.some((p) => over(p.stages, LIMITS.stages) || over(p.decisions, LIMITS.records) || over(p.learnings, LIMITS.records)
+      || data.projects.some((p) => over(p.stages, LIMITS.stages) || over(p.decisions, LIMITS.records) || over(p.learnings, LIMITS.records) || over(p.runs, 100)
+        || (Array.isArray(p.runs) && p.runs.some((r) => over(m.obj(r).steps, LIMITS.steps)))
         || (Array.isArray(p.stages) && p.stages.some((s) => over(m.obj(s).tasks, LIMITS.tasks))))
       || data.procedures.some((p) => over(p.steps, LIMITS.steps));
   }

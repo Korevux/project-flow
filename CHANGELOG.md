@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.1.0 — 2026-12-11
+
+- **Usar en un trabajo:** aplica un procedimiento a un proyecto y marca los pasos que ya hiciste. Guarda la versión usada y se incluye en el resumen y en las instrucciones para IA.
+- Guía «¿Cómo empiezo?» en la pantalla de inicio.
+- Dos instrucciones nuevas para IA: guardar una versión antes de cambiar algo y explicar el proyecto sin jerga.
+
 ## 1.0.1 — 2026-12-11
 
 Revisión de seguridad y calidad.

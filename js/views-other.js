@@ -28,6 +28,13 @@
     return [
       el('h1', null, 'De la idea al método'),
       el('p', { class: 'lead' }, 'Ordena tu idea, avanza por fases, anota decisiones y convierte lo aprendido en procedimientos que puedas repetir. Sin cuenta ni servidor.'),
+      el('details', { class: 'card', open: !projects.length }, el('summary', null, '¿Cómo empiezo?'),
+        el('ol', null,
+          el('li', null, 'Crea un proyecto con tu idea, aunque esté desordenada.'),
+          el('li', null, 'Ajusta las fases, anota las tareas y marca lo que vas haciendo.'),
+          el('li', null, 'Cuando decidas algo o resuelvas un problema, anótalo en Decisiones o Aprendizajes.'),
+          el('li', null, 'Convierte los aprendizajes en un procedimiento y aplícalo en tu próximo trabajo: te irá marcando los pasos que ya hiciste.'),
+          el('li', null, 'Copia una instrucción lista desde «Instrucciones IA» y descarga un respaldo desde «Datos».'))),
       el('h2', null, 'Tus proyectos'),
       projects.length
         ? el('ul', { class: 'grid' }, projects.map((p) => el('li', { class: 'card' },

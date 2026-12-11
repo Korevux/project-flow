@@ -3,7 +3,7 @@
   'use strict';
   const { model, io, store, ui } = PF;
   const { el, button, field, select, bar, empty } = ui;
-  const TABS = [['ficha', 'Ficha'], ['fases', 'Fases'], ['pendientes', 'Pendientes'], ['decisiones', 'Decisiones'], ['aprendizajes', 'Aprendizajes'], ['resumen', 'Resumen']];
+  const TABS = [['ficha', 'Ficha'], ['fases', 'Fases'], ['pendientes', 'Pendientes'], ['procedimientos', 'Procedimientos'], ['decisiones', 'Decisiones'], ['aprendizajes', 'Aprendizajes'], ['resumen', 'Resumen']];
 
   const set = (app, p, target, key) => (v) => { target[key] = v; app.touch(p); };
 
@@ -87,6 +87,41 @@
       : empty('No hay tareas pendientes.')];
   }
 
+  function procedimientosTab(app, p) {
+    const procs = Object.fromEntries(store.db.procedures.map((x) => [x.id, `${x.name} (${model.PROC_STATUS[x.status]})`]));
+    let chosen = store.db.procedures[0] ? store.db.procedures[0].id : '';
+    const start = store.db.procedures.length
+      ? el('div', { class: 'card row' },
+        select('Aplicar un procedimiento a este trabajo', chosen, procs, (v) => { chosen = v; }, { id: 'run-proc' }),
+        button('Empezar', () => {
+          try {
+            const run = model.createRun(store.db.procedures.find((x) => x.id === chosen));
+            p.runs.push(run);
+            app.change(p, `c-${run.steps[0].id}`);
+          } catch (err) { ui.toast(err.message); }
+        }, { icon: 'plus', cls: 'primary' }))
+      : empty('Aún no tienes procedimientos. Créalos desde los aprendizajes o en «Procedimientos».',
+        el('a', { href: '#/procedimientos' }, 'Ir a Procedimientos'));
+    const runCard = (run) => {
+      const pr = model.runProgress(run);
+      return el('section', { class: 'card', 'aria-label': run.name },
+        el('div', { class: 'row' },
+          el('h2', null, run.name),
+          el('span', { class: `tag ${run.status}` }, `v${run.version} · ${model.PROC_STATUS[run.status]}`),
+          button(`Quitar «${run.name}» de este trabajo`, () => {
+            if (!confirm(`¿Quitar «${run.name}» de este trabajo? Se pierde lo que marcaste.`)) return;
+            p.runs.splice(p.runs.indexOf(run), 1);
+            app.change(p);
+          }, { icon: 'trash', only: true })),
+        run.status === 'propuesto' ? el('p', { class: 'muted' }, 'Este procedimiento todavía no está probado: tómalo como una propuesta.') : null,
+        el('p', { class: 'muted' }, `${pr.state}: ${pr.done} de ${pr.total} pasos`),
+        el('ul', { class: 'tasks' }, run.steps.map((s, i) => el('li', { class: `task${s.done ? ' done' : ''}` },
+          el('input', { type: 'checkbox', id: `c-${s.id}`, checked: s.done, onchange: (e) => { s.done = e.target.checked; app.change(p, `c-${s.id}`); } }),
+          el('label', { for: `c-${s.id}`, class: 'grow' }, `${i + 1}. ${s.text}`)))));
+    };
+    return [start, ...(p.runs.length ? p.runs.map(runCard) : [empty('Todavía no aplicaste ningún procedimiento a este trabajo.')])];
+  }
+
   function records(app, p, opts) {
     const { items, fields, make, label, addText, emptyText, extra } = opts;
     return [
@@ -152,7 +187,7 @@
   }
 
   function project(app, p, tab) {
-    const views = { ficha, fases, pendientes, decisiones, aprendizajes, resumen };
+    const views = { ficha, fases, pendientes, procedimientos: procedimientosTab, decisiones, aprendizajes, resumen };
     const current = Object.prototype.hasOwnProperty.call(views, tab) ? tab : 'ficha';
     const next = model.nextStep(p);
     const names = Object.fromEntries(store.db.projects.map((x) => [x.id, x.name]));

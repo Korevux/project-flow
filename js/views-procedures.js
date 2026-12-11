@@ -2,7 +2,7 @@
 (function (PF) {
   'use strict';
   const { model, io, store, ui } = PF;
-  const { el, button, field, empty } = ui;
+  const { el, button, field, select, empty } = ui;
   const badge = (p) => el('span', { class: `tag ${p.status}`, id: 'proc-badge' }, `${model.PROC_STATUS[p.status]} · v${p.version}`);
 
   function procedureList(app) {
@@ -23,6 +23,24 @@
       ...(store.db.procedures.length ? groups.flat().filter(Boolean)
         : [empty('Todavía no hay procedimientos. Créalo aquí o desde los aprendizajes de un proyecto.')])
     ];
+  }
+
+  function useInJob(app, p) {
+    const jobs = store.db.projects;
+    let target = jobs[0] ? jobs[0].id : '';
+    return el('div', { class: 'card' }, el('h2', null, 'Usar en un trabajo'),
+      el('p', { class: 'muted' }, 'Crea una lista con estos pasos dentro de un proyecto, para ir marcando lo que ya hiciste. Guarda la versión que usaste.'),
+      jobs.length ? el('div', { class: 'row' },
+        select('Trabajo (proyecto)', target, Object.fromEntries(jobs.map((x) => [x.id, x.name])), (v) => { target = v; }, { id: 'use-project' }),
+        button('Usar en este trabajo', () => {
+          const job = jobs.find((x) => x.id === target);
+          try {
+            job.runs.push(model.createRun(p));
+            app.change(job);
+            location.hash = `#/p/${job.id}/procedimientos`;
+          } catch (err) { ui.toast(err.message); }
+        }, { cls: 'primary' }))
+        : el('p', null, 'Primero crea un proyecto: ', el('a', { href: '#/' }, 'ir a Proyectos')));
   }
 
   function procedure(app, p) {
@@ -72,6 +90,7 @@
         p.steps.length ? null : empty('Sin pasos todavía.'),
         button('Añadir paso', () => { const id = model.uid(); p.steps.push({ id, text: '' }); restructure(`st-${id}`); }, { icon: 'plus' }))),
       content(el('div', { class: 'card' }, model.PROC_FIELDS.slice(3).map(area))),
+      useInJob(app, p),
       el('div', { class: 'card', id: 'validation' }, el('h2', null, 'Validación'),
         el('p', { class: 'muted' }, 'Marcar «probado» o «aprobado» es una declaración tuya: la aplicación no ejecuta nada.'),
         validation[p.status]()),

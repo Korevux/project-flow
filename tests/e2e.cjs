@@ -39,6 +39,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 
   await page.goto(url);
   await page.getByText('Aún no tienes proyectos').waitFor();
+  assert.ok(await page.locator('details[open] summary', { hasText: '¿Cómo empiezo?' }).isVisible());
   await click('Crear proyecto');
   assert.equal(await page.locator('.grid li').count(), 0);
   ok('estado vacío y no se crea sin nombre');
@@ -146,6 +147,27 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   assert.equal(await page.locator('.steps li').count(), 1);
   ok('procedimiento: validación, versiones, pasos y Markdown');
 
+  await page.selectOption('#use-project', { label: 'Agenda' });
+  await click('Usar en este trabajo');
+  await page.waitForURL(/procedimientos$/);
+  await page.getByText('Sin empezar: 0 de 1 pasos').waitFor();
+  await page.getByRole('checkbox').first().check();
+  await page.getByText('Hecho: 1 de 1 pasos').waitFor();
+  await page.reload();
+  await page.getByText('Hecho: 1 de 1 pasos').waitFor();
+  assert.ok((await page.locator('.next').innerText()).length > 0);
+  accept = false;
+  await page.getByRole('button', { name: /^Quitar «/ }).click();
+  assert.equal(await page.getByRole('checkbox').count(), 1);
+  accept = true;
+  await page.getByRole('button', { name: /^Quitar «/ }).click();
+  await page.getByText('Todavía no aplicaste ningún procedimiento').waitFor();
+  await tab('Procedimientos');
+  await page.selectOption('#run-proc', { index: 0 });
+  await click('Empezar');
+  await page.getByText('Sin empezar: 0 de 1 pasos').waitFor();
+  ok('usar un procedimiento en un trabajo: marcar, recargar, cancelar y quitar');
+
   await nav('Instrucciones IA');
   await page.selectOption('#ai-project', { label: 'Agenda' });
   for (const type of await page.locator('#ai-type option').evaluateAll((o) => o.map((x) => x.value))) {
@@ -157,7 +179,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   await page.getByText('Copiado al portapapeles').waitFor();
   assert.ok(fs.statSync(await download('Descargar')).size > 200);
   await page.screenshot({ path: path.join(shots, 'ia.png') });
-  ok('8 instrucciones para IA con contexto, copiar y descargar');
+  ok('10 instrucciones para IA con contexto, copiar y descargar');
 
   await nav('Proyectos');
   await page.getByRole('link', { name: 'Agenda' }).click();
@@ -167,7 +189,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   assert.equal(await page.locator('.stage').count(), 7);
   await tab('Resumen');
   const summary = read(await download('Descargar resumen'));
-  assert.ok(summary.includes('Sin servidor') && summary.includes('Cuidado con el alcance') && summary.includes('Guardado seguro'));
+  assert.ok(summary.includes('Procedimientos aplicados') && summary.includes('Sin servidor') && summary.includes('Cuidado con el alcance') && summary.includes('Guardado seguro'));
   const projectJson = await download('Exportar proyecto (JSON)');
   ok('procedimiento como fase, resumen y exportación del proyecto');
 
@@ -249,7 +271,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
     await page.goto(url);
     await page.getByRole('link', { name: 'Agenda' }).first().click();
     const base = page.url().replace(/\/[a-z]+$/, '');
-    for (const t of ['ficha', 'fases', 'pendientes', 'decisiones', 'aprendizajes', 'resumen']) {
+    for (const t of ['ficha', 'fases', 'pendientes', 'procedimientos', 'decisiones', 'aprendizajes', 'resumen']) {
       await page.goto(`${base}/${t}`);
       await noOverflow(`${width} ${t}`);
       if (width === 360) await page.screenshot({ path: path.join(shots, `movil-${t}.png`) });

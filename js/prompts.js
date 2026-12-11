@@ -12,6 +12,8 @@
     ['cambios', 'Documentar cambios', 'Documenta los cambios hechos en esta sesión de trabajo. Revisa el repositorio si tienes acceso.', 'Qué cambió, por qué, cómo se comprobó y qué queda pendiente.'],
     ['problemas', 'Registrar problemas y soluciones', 'Ayúdame a registrar el último problema y su solución.', 'Problema, cómo se resolvió, qué funcionó, qué no, y qué repetir en otros proyectos.'],
     ['procedimiento', 'Construir un procedimiento', 'Convierte la experiencia de este proyecto en un procedimiento reutilizable.', 'Nombre, objetivo, contexto, requisitos previos, pasos ordenados, herramientas, resultado esperado, errores a evitar y versión. Márcalo como PROPUESTO.'],
+    ['respaldo', 'Guardar una versión antes de cambiar algo', 'Antes de modificar nada, deja guardada la versión que hoy funciona (un commit de git con un mensaje que diga qué contiene). Después cuéntame qué piensas cambiar y en qué archivos.', 'El commit hecho, el plan de cambios, el comando exacto para volver atrás y qué efectos NO se deshacen con git (correos enviados, datos borrados, publicaciones).'],
+    ['explicar', 'Explicarme el proyecto sin jerga', 'Explícame cómo funciona este proyecto como si no supiera programar: usa analogías de la vida diaria y define en una línea cada término técnico que tengas que usar.', 'Un mapa simple: qué ve la persona que lo usa, qué se guarda y dónde, qué podría fallar y cómo lo comprobaría yo. Pregúntame lo que no sepas en lugar de suponerlo.'],
     ['cierre', 'Informe de cierre', 'Prepara el informe de cierre del proyecto.', 'Objetivo, resultado real, avance, decisiones clave, aprendizajes, pendientes y siguientes pasos.']
   ];
 

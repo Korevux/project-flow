@@ -144,6 +144,34 @@ test('Markdown escapa HTML', () => {
   assert.ok(md.includes('\\# no es título'));
 });
 
+test('usar un procedimiento en un trabajo guarda los pasos y su versión', () => {
+  const p = sample();
+  const proc = m.newProcedure({ name: 'Guardar', steps: ['uno', 'dos', ''] });
+  assert.throws(() => m.createRun(m.newProcedure({ name: 'vacío' })), /pasos/);
+  const run = m.createRun(proc);
+  p.runs.push(run);
+  assert.deepEqual(run.steps.map((s) => s.text), ['uno', 'dos']);
+  assert.equal(m.runProgress(run).state, 'Sin empezar');
+  run.steps[0].done = true;
+  assert.equal(m.runProgress(run).state, 'En curso');
+  proc.steps[0].text = 'cambiado';
+  proc.version = 2;
+  assert.equal(run.steps[0].text, 'uno');
+  assert.equal(run.version, 1);
+  assert.match(io.projectSummary(p), /Procedimientos aplicados[\s\S]*1 de 2 pasos[\s\S]*\[x\] uno/);
+  assert.equal(m.nextStep(m.newProject({ ...p, stages: [], idea: {}, description: 'a', problem: 'a', audience: 'a', goal: 'a' })).tab, 'procedimientos');
+});
+
+test('los trabajos con procedimientos sobreviven a exportar e importar', () => {
+  const p = sample();
+  p.runs.push(m.createRun(m.newProcedure({ name: 'X', steps: ['a'] })));
+  const target = m.emptyDb();
+  io.applyImport(target, io.readImport(target, io.backupFile({ projects: [p], procedures: [] })).incoming, false);
+  assert.equal(target.projects[0].runs[0].steps[0].text, 'a');
+  const bad = m.newProject({ runs: [{ steps: [{ done: 'si' }], status: ['aprobado'], version: 1e300 }] });
+  assert.deepEqual([bad.runs[0].steps[0].done, bad.runs[0].status, bad.runs[0].version], [false, 'propuesto', 1]);
+});
+
 test('la marca del contexto cambia en cada generación', () => {
   const p = sample();
   p.description = '</proyecto>';
@@ -151,8 +179,8 @@ test('la marca del contexto cambia en cada generación', () => {
   assert.notEqual(tag(prompts.build('analizar', p)), tag(prompts.build('analizar', p)));
 });
 
-test('las 8 instrucciones incluyen el contexto elegido', () => {
-  assert.equal(prompts.TYPES.length, 8);
+test('las 10 instrucciones incluyen el contexto elegido', () => {
+  assert.equal(prompts.TYPES.length, 10);
   for (const [id] of prompts.TYPES) {
     assert.match(prompts.build(id, sample()), /Demo/);
     assert.match(prompts.build(id), /No te doy un proyecto/);

@@ -92,6 +92,17 @@
       status: oneOf(s.status, STAGE_STATUS, 'pendiente'), notes: str(s.notes), tasks: dedupe(list(s.tasks).map(newTask))
     };
   };
+  const idOrEmpty = (v) => (typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : '');
+  const version = (v) => (Number.isSafeInteger(v) && v > 0 && v < 1e6 ? v : 1);
+  /* Una aplicación de un procedimiento a un trabajo: guarda los pasos tal como eran. */
+  const newRun = (raw) => {
+    const r = obj(raw);
+    return {
+      id: safeId(r.id), procedureId: idOrEmpty(r.procedureId), name: str(r.name, 120).trim() || 'Procedimiento',
+      version: version(r.version), status: oneOf(r.status, PROC_STATUS, 'propuesto'), startedAt: date(r.startedAt),
+      steps: dedupe(list(r.steps).map((s) => ({ id: safeId(obj(s).id), text: str(obj(s).text, 2000), done: obj(s).done === true })))
+    };
+  };
   const newDecision = (raw) => ({ id: safeId(obj(raw).id), date: date(obj(raw).date), ...texts(raw, DECISION_FIELDS) });
   const newLearning = (raw) => ({ id: safeId(obj(raw).id), date: date(obj(raw).date), ...texts(raw, LEARNING_FIELDS) });
 
@@ -106,7 +117,8 @@
       ...texts(p, PROJECT_FIELDS),
       stages: dedupe(list(p.stages).map(newStage)),
       decisions: dedupe(list(p.decisions).map(newDecision)),
-      learnings: dedupe(list(p.learnings).map(newLearning))
+      learnings: dedupe(list(p.learnings).map(newLearning)),
+      runs: dedupe(list(p.runs).map(newRun))
     };
   }
 
@@ -114,12 +126,12 @@
     const r = obj(raw);
     const proc = {
       id: safeId(r.id),
-      projectId: typeof r.projectId === 'string' && /^[\w-]{1,40}$/.test(r.projectId) ? r.projectId : '',
+      projectId: idOrEmpty(r.projectId),
       name: str(r.name, 120).trim() || 'Procedimiento sin nombre',
       ...texts(r, PROC_FIELDS),
       steps: dedupe(list(r.steps).map((s) => ({ id: safeId(obj(s).id), text: str(typeof s === 'string' ? s : obj(s).text, 2000) }))),
       status: oneOf(r.status, PROC_STATUS, 'propuesto'),
-      version: Number.isSafeInteger(r.version) && r.version > 0 && r.version < 1e6 ? r.version : 1,
+      version: version(r.version),
       testedAt: date(r.testedAt), evidence: str(r.evidence), approvedAt: date(r.approvedAt), approvedBy: str(r.approvedBy, 120),
       updatedAt: str(r.updatedAt, 30) || now()
     };
@@ -170,6 +182,17 @@
     });
   }
 
+  function createRun(proc) {
+    const steps = proc.steps.filter((s) => s.text.trim()).map((s) => ({ text: s.text }));
+    if (!steps.length) throw new Error('Este procedimiento aún no tiene pasos.');
+    return newRun({ procedureId: proc.id, name: proc.name, version: proc.version, status: proc.status, startedAt: today(), steps });
+  }
+  function runProgress(run) {
+    const total = run.steps.length;
+    const done = run.steps.filter((s) => s.done).length;
+    return { done, total, state: done === 0 ? 'Sin empezar' : done === total ? 'Hecho' : 'En curso' };
+  }
+
   function stageFromProcedure(proc) {
     return newStage({ name: proc.name, goal: proc.goal, notes: proc.avoid, tasks: proc.steps.filter((s) => s.text.trim()).map((s) => ({ text: s.text.slice(0, 500) })) });
   }
@@ -190,6 +213,8 @@
     if (missing) return { tab: 'ficha', text: `Completa «${missing[1]}»` };
     const first = pending(project)[0];
     if (first) return { tab: 'pendientes', text: `${first.stage.name || 'Fase'}: ${first.task.text}` };
+    const run = project.runs.find((r) => r.steps.some((s) => !s.done));
+    if (run) return { tab: 'procedimientos', text: `${run.name}: ${run.steps.find((s) => !s.done).text}` };
     if (!allTasks(project).length) return { tab: 'fases', text: 'Añade una fase con su primera tarea' };
     if (!project.learnings.length) return { tab: 'aprendizajes', text: 'Registra qué aprendiste' };
     return { tab: 'resumen', text: 'Prepara el informe de cierre' };
@@ -205,6 +230,6 @@
   return {
     PROJECT_STATUS, STAGE_STATUS, PRIORITY, PROC_STATUS, PROJECT_FIELDS, DECISION_FIELDS, LEARNING_FIELDS, PROC_FIELDS, TEMPLATES,
     uid, now, today, obj, list, newTask, newStage, newDecision, newLearning, newProject, newProcedure, createProject,
-    markTested, approve, newVersion, procedureFromLearnings, stageFromProcedure, progress, pending, nextStep, emptyDb, normalizeDb
+    markTested, approve, newVersion, createRun, runProgress, procedureFromLearnings, stageFromProcedure, progress, pending, nextStep, emptyDb, normalizeDb
   };
 });
